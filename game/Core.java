@@ -1,7 +1,7 @@
 package game;
 
 public class Core {
-	public static int numLogicalProcessors = 1;
+	public static int numLogicalProcessors = 2;
 	
 	public Stack[] stacks;
 	public int id;

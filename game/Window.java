@@ -1,45 +1,44 @@
 package game;
 
-import java.awt.Color;
 import java.awt.Graphics;
 
 public class Window extends GameObject {
-	public int dragOffsetX;
-	public int dragOffsetY;
-	public boolean isDragged;
-	
 	// Header's bottom pixel line and Content's top pixel line are shared (so 3+3 nets a total Window height of 5)
 	public int headerHeight = 15;
-	public int contentHeight;
-
 	public int headerPadding;
+	public int contentHeight;
 	public int contentPadding = 2;
+
+	// For process request windows
+	public Process parentProcess;
+	public int segmentPanelWidth = 31;
 
 	public boolean isHovered;
 	public String title;
 	public String content;
-	public int assignedPID; // Specifically for "New Process Request" windows
+	
+	public int dragOffsetX;
+	public int dragOffsetY;
+	public boolean isDragged;
 
 	public Window() {
-		this.title = "/Window/";
+		this.title = "Window";
 		this.content = "Hello, World!";
 		this.width = 100;
 		this.contentHeight = 50;
-		init();
+		init(false);
 	}
 	public Window(String title, String content) {
 		this.title = title;
 		this.content = content;
-		this.headerPadding = (this.headerHeight - Text.getHeight()) / 2;
-		autoSize();
-		init();
+		init(true);
 	}
 	public Window(String title, String content, int width, int contentHeight) {
 		this.title = title;
 		this.content = content;
 		this.width = width;
 		this.contentHeight = contentHeight;
-		init();
+		init(false);
 	}
 	public Window(String title, String content, int width, int contentHeight, int headerHeight) {
 		this.title = title;
@@ -47,36 +46,34 @@ public class Window extends GameObject {
 		this.width = width;
 		this.contentHeight = contentHeight;
 		this.headerHeight = headerHeight;
-		init();
+		init(true);
 	}
 
-	private void autoSize() {
-		int titleW = Text.getWidth(this.title) + this.headerPadding * 2 + 2; // +2 accounts for 1px left/right borders
-		int contentW = Text.getWidth(this.content) + this.contentPadding * 2 + 4; // +4 accounts for 1px borders + 1px inner buffer
-		this.width = Math.max(titleW, contentW);
-		this.contentHeight = Text.getHeight(this.content) + this.contentPadding * 2 + 2;
-	}
-
-	public void init() {
-		this.assignedPID = -1;
+	public void init(boolean calculateSizes) {
 		this.isHovered = false;
-		this.isDragged = false;
 		this.isDragged = false;
 		this.dragOffsetX = 0;
 		this.dragOffsetY = 0;
 		this.headerPadding = (this.headerHeight - Text.getHeight()) / 2;
+
+		if (calculateSizes) {
+			this.width = Math.max(Text.getWidth(this.title) + this.headerPadding * 2 + 2, Text.getWidth(this.content) + this.contentPadding * 2 + 4);
+			this.contentHeight = Text.getHeight(this.content) + this.contentPadding * 2 + 2;
+		}
 		this.height = this.headerHeight + this.contentHeight - 1;
 
 		// Randomly place window somewhere on the right
-		this.x = Rand.randInt(200, Math.max(200, Game.gameDim.width - this.width));
+		this.x = Rand.randInt(OS.desk.x, (OS.desk.x + OS.desk.width) - this.width);
 		this.y = Rand.randInt(Text.getHeight(), Math.max(Text.getHeight(), Game.gameDim.height - (this.headerHeight + this.contentHeight - 1)));
 	}
 
-	public void assignPID(int assignedPID) {
-		this.assignedPID = assignedPID;
+	public void assignParentProcess(Process parentProcess) {
+		this.parentProcess = parentProcess;
+		this.parentProcess.setSizes(this.segmentPanelWidth / Math.max(this.parentProcess.segmentsWidth, this.parentProcess.segmentsHeight));
+		this.parentProcess.initialSegmentSize = this.parentProcess.segmentSize;
 	}
 
-	public void startDrag(int mouseX, int mouseY) {
+	public void drag(int mouseX, int mouseY) {
 		// Move window to the end of the list so it renders last (on top)
 		if (OS.desk.windows.remove(this)) {
 			OS.desk.windows.add(this);
@@ -91,37 +88,44 @@ public class Window extends GameObject {
     public void update() {
 		this.isHovered = false;
 		if (this.isDragged) {
-			this.x = OS.mouseX - this.dragOffsetX;
-			this.y = OS.mouseY - this.dragOffsetY;
+			this.x = OS.clampInt(OS.desk.x + 1, OS.mouseX - this.dragOffsetX, OS.desk.x + OS.desk.width - this.width);
+			this.y = OS.clampInt(OS.desk.y + 1, OS.mouseY - this.dragOffsetY, OS.desk.y + OS.desk.height - this.height);
 		}
 	}
-
-	public static Color borderColor = new Color(95, 152, 255);
-	public static Color headerBgColor = new Color(6, 74, 217);
-	public static Color headerTextColor = new Color(255,255,255);
-	public static Color contentBgColor = new Color(231, 224, 198);
-	public static Color contentTextColor = new Color(66, 57, 46);
 
     @Override
     public void render(Graphics g) {
 		// Draw header
-		g.setColor(Window.headerBgColor);
+		g.setColor(GameColor.WINDOW_HEADER_BG_COLOR);
 		g.fillRect(this.x, this.y, this.width, this.headerHeight);
-		g.setColor(Window.borderColor);
+		g.setColor(GameColor.WINDOW_BORDER_COLOR);
 		g.drawRect(this.x, this.y, this.width-1, this.headerHeight-1);
-		Text.drawText(g, this.title, this.x+1 + this.headerPadding, this.y - Text.getHeight()/2 + this.headerHeight/2, Window.headerTextColor);
+		Text.drawText(g, this.title, this.x+1 + this.headerPadding, this.y - Text.getHeight()/2 + this.headerHeight/2, GameColor.WINDOW_HEADER_TEXT_COLOR);
 
 		// Draw body
-		g.setColor(Window.contentBgColor);
+		g.setColor(GameColor.WINDOW_CONTENT_BG_COLOR);
 		g.fillRect(this.x, this.y-1 + this.headerHeight, this.width, this.contentHeight);
-		g.setColor(Window.borderColor);
+		g.setColor(GameColor.WINDOW_BORDER_COLOR);
 		g.drawRect(this.x, this.y-1 + this.headerHeight, this.width-1, this.contentHeight-1);
-		Text.drawText(g, this.content, this.x+2 + this.contentPadding, this.y + headerHeight + this.contentPadding, Window.contentTextColor);
+		Text.drawText(g, this.content, this.x+2 + this.contentPadding, this.y + headerHeight + this.contentPadding, GameColor.WINDOW_CONTENT_TEXT_COLOR);
 
 		// Draw outline
 		if (this.isHovered) {
 			g.setColor(GameColor.WHITE);
 			g.drawRect(this.x-1, this.y-1, this.width+1, this.height+1);
+		}
+
+		if (this.parentProcess != null) {
+			int left = this.x + this.width - this.segmentPanelWidth - 4;
+			int top = this.y + this.headerHeight + 4 - 1;
+
+			g.setColor(GameColor.BLACK);
+			g.fillRect(left, top, this.segmentPanelWidth, this.segmentPanelWidth);
+
+			this.parentProcess.render(g,
+				left + (this.segmentPanelWidth - this.parentProcess.segmentsWidth * this.parentProcess.segmentSize) / 2 - (this.parentProcess.minX * this.parentProcess.segmentSize),
+				top + (this.segmentPanelWidth - this.parentProcess.segmentsHeight * this.parentProcess.segmentSize) / 2 - (this.parentProcess.minY * this.parentProcess.segmentSize)
+			);
 		}
     }
 }

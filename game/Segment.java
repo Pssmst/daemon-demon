@@ -5,13 +5,17 @@ public class Segment {
 	public boolean isHeap;
 	public boolean isHovered;
 
-	// Coordinate on RAM Tray
-	public int gridX;
-	public int gridY;
+	public int relativeX;
+	public int relativeY;
+	public int ramX;
+	public int ramY;
 
-	public Segment(Process parentProcess, boolean isHeap) {
+	public Segment(Process parentProcess, boolean isHeap, int relativeX, int relativeY) {
 		this.parentProcess = parentProcess;
 		this.isHeap = isHeap;
+		this.relativeX = relativeX;
+		this.relativeY = relativeY;
+		
 		this.isHovered = false;
 	}
 }

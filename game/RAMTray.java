@@ -1,79 +1,74 @@
 package game;
 
-import java.awt.Color;
 import java.awt.Graphics;
 
 public class RAMTray extends GameObject {
 	public int maxSize = 148;
-	public int segmentSize;
-	public int segmentMargin;
-	public int segmentPadding;
-	public int segmentInnerSize;
 
 	public boolean drawSegmentOutline;
 	public boolean drawSegmentDeco;
+	public int segmentSize;
+	public int segmentMargin;
+	public int segmentPadding;
 
-	public int segmentsWidth;
-	public int segmentsHeight;
-	public Segment[][] segments;
+	public int gridWidth;
+	public int gridHeight;
+	public Segment[][] grid;
 	
 	public RAMTray(int x, int y) {
 		super(x,y);
-		this.segmentsWidth = 4;
-		this.segmentsHeight = 4;
-		setSizes();
+		this.gridWidth = 4;
+		this.gridHeight = 4;
+		setSegmentSize();
 		init();
 	}
 	public void init() {
-		this.segments = new Segment[this.segmentsHeight][this.segmentsWidth];
+		this.grid = new Segment[this.gridHeight][this.gridWidth];
 	}
-	public void setSizes() {
-		int desiredSize = this.maxSize / Math.max(this.segmentsWidth, this.segmentsHeight);
-		this.segmentSize = desiredSize;
+
+	public void setSegmentSize() {
+		int desiredSegmentSize = this.maxSize / Math.max(this.gridWidth, this.gridHeight);
+		this.segmentSize = desiredSegmentSize;
 
 		this.drawSegmentOutline = true;
 		this.drawSegmentDeco = true;
 		
-		if (desiredSize <= 5) {
+		if (desiredSegmentSize <= 5) {
 			this.drawSegmentOutline = false;
 			this.drawSegmentDeco = false;
 			this.segmentMargin = 0;
 			this.segmentPadding = 1;
 		}
-		else if (desiredSize <= 7) {
+		else if (desiredSegmentSize <= 7) {
 			this.drawSegmentDeco = false;
 			this.segmentMargin = 0;
 			this.segmentPadding = 1;
 		}
-		else if (desiredSize <= 10) {
+		else if (desiredSegmentSize <= 10) {
 			this.drawSegmentDeco = false;
 			this.segmentMargin = 1;
 			this.segmentPadding = 1;
 		}
-		else if (desiredSize <= 13) {
+		else if (desiredSegmentSize <= 13) {
 			this.segmentMargin = 1;
 			this.segmentPadding = 1;
 		}
-		else if (desiredSize <= 16) {
+		else if (desiredSegmentSize <= 16) {
 			this.segmentMargin = 2;
 			this.segmentPadding = 1;
 		}
-		else if (desiredSize <= 24) {
+		else if (desiredSegmentSize <= 24) {
 			this.segmentMargin = 2;
 			this.segmentPadding = 2;
 		}
-		else if (desiredSize <= 33) {
+		else if (desiredSegmentSize <= 33) {
 			this.segmentMargin = 3;
 			this.segmentPadding = 3;
 		}
 		else {
-			this.drawSegmentOutline = true;
-			this.drawSegmentDeco = true;
 			this.segmentMargin = 4;
 			this.segmentPadding = 4;
 		}
-
-		this.segmentInnerSize = this.segmentSize - 1 - (this.segmentMargin+1) * 2;
 	}
 
 	@Override
@@ -83,14 +78,13 @@ public class RAMTray extends GameObject {
 		int tileY;
 		int row;
 		int col;
-
-		for (row = 0; row < this.segments.length; row++) {
-			for (col = 0; col < this.segments[0].length; col++) {
-				segment = this.segments[row][col];
-				tileX = this.x + this.segmentSize * col;
-				tileY = this.y + this.segmentSize * row;
+		
+		for (row = 0; row < this.grid.length; row++) {
+			for (col = 0; col < this.grid[0].length; col++) {
+				segment = this.grid[row][col];
 				if (segment != null) {
-					// Is mouse in hitbox
+					tileX = this.x + this.segmentSize * col;
+					tileY = this.y + this.segmentSize * row;
 					segment.isHovered = (OS.mouseX > tileX) && (OS.mouseX <= tileX + this.segmentSize) && (OS.mouseY > tileY) && (OS.mouseY <= tileY + this.segmentSize);
 				}
 			}
@@ -99,64 +93,35 @@ public class RAMTray extends GameObject {
 
 	@Override
 	public void render(Graphics g) {
-		Segment segment;
-		int tileX;
-		int tileY;
 		int row;
 		int col;
 		String processInfoStr;
+		Segment segment;
+		int x;
+		int y;
 
-		for (row = 0; row < this.segments.length; row++) {
-			for (col = 0; col < this.segments[0].length; col++) {
-				segment = this.segments[row][col];
-				tileX = this.x + this.segmentSize * col;
-				tileY = this.y + this.segmentSize * row;
+		// Draw grid + segments
+		for (row = 0; row < this.grid.length; row++) {
+			for (col = 0; col < this.grid[0].length; col++) {
+				segment = this.grid[row][col];
+				x = this.x + this.segmentSize * col;
+				y = this.y + this.segmentSize * row;
 
+				// Draw grid outline
 				g.setColor(GameColor.DGRAY);
-				g.drawRect(tileX, tileY, this.segmentSize, this.segmentSize);
+				g.drawRect(x, y, this.segmentSize, this.segmentSize);
 
-				tileX += this.segmentMargin + 1;
-				tileY += this.segmentMargin + 1;
-
-				if (segment != null) {
-					int decoOffset = (this.drawSegmentDeco ? -1 : 1);
-
-					if (this.drawSegmentDeco) {
-						g.setColor(segment.parentProcess.dColor);
-						g.drawRect(tileX+1, tileY+1, this.segmentInnerSize, this.segmentInnerSize);
-					}
-					g.setColor(segment.parentProcess.color);
-					g.drawRect(tileX, tileY, this.segmentInnerSize + decoOffset, this.segmentInnerSize + decoOffset);
-					
-					if (segment.isHeap) {
-						g.setColor(GameColor.BLACK);
-						g.drawRect(tileX+1, tileY+1, this.segmentInnerSize-2 + decoOffset, this.segmentInnerSize-2 + decoOffset);
-						
-						g.setColor(segment.parentProcess.color);
-						g.fillRect(tileX + this.segmentPadding+1, tileY + this.segmentPadding+1, this.segmentInnerSize +1 + decoOffset - (this.segmentPadding+1) *  2, this.segmentInnerSize +1 + decoOffset - (this.segmentPadding+1) * 2);
-					}
-					else {
-						if (this.drawSegmentOutline) {
-							g.setColor(segment.parentProcess.dColor);
-							g.fillRect(tileX+1, tileY+1, this.segmentInnerSize-1 + decoOffset, this.segmentInnerSize-1 + decoOffset);
-							g.setColor(segment.parentProcess.color);
-							g.fillRect(tileX+1, tileY+1, (int)Math.ceil(((Stack)segment).completion * (this.segmentInnerSize-2 + decoOffset)), this.segmentInnerSize-1 + decoOffset);
-						}
-						else {
-							g.setColor(segment.parentProcess.dColor);
-							g.fillRect(tileX, tileY, this.segmentInnerSize+1 + decoOffset, this.segmentInnerSize+1 + decoOffset);
-							g.setColor(segment.parentProcess.color);
-							g.fillRect(tileX, tileY, (int)Math.ceil(((Stack)segment).completion * (this.segmentInnerSize + 1 + decoOffset)), this.segmentInnerSize + 1 + decoOffset);
-						}
-					}
+				// Draw process if currently on heap
+				if (segment != null && segment.isHeap) {
+					segment.parentProcess.render(g, x, y);
 				}
 			}
 		}
 		
-		// Drawn on top
-		for (row = 0; row < this.segments.length; row++) {
-			for (col = 0; col < this.segments[0].length; col++) {
-				segment = this.segments[row][col];
+		// Draw outlines
+		for (row = 0; row < this.grid.length; row++) {
+			for (col = 0; col < this.grid[0].length; col++) {
+				segment = this.grid[row][col];
 				if (segment == null || !segment.isHovered) continue;
 
 				if (segment.isHeap) {
@@ -183,49 +148,48 @@ public class RAMTray extends GameObject {
 		}
 	}
 
-	public boolean isSegmentEmpty(int x, int y) {
-		return (x >= 0) && (x < this.segments[0].length) && (y >= 0) && (y < this.segments.length) && (this.segments[y][x] == null);
-	}
-
 	public boolean tryPlaceProcess(Process process, int x, int y) {
-		int[] shape;
-		int index;
-		for (index = 0; index < process.shape.length; index++) {
-			shape = process.shape[index];
-			if (!isSegmentEmpty(x + shape[0], y + shape[1])) {
+		for (int index = 0; index < process.segments.size(); index++) {
+			Segment segment = process.segments.get(index);
+			int ramX = x + segment.relativeX;
+			int ramY = y + segment.relativeY;
+
+			if (ramX < 0 || ramX >= this.grid[0].length || ramY < 0 || ramY >= this.grid.length || this.grid[ramY][ramX] != null) {
 				return false;
 			}
 		}
-		// At this point, every segment is valid, so add it to the board
-		for (index = 0; index < process.shape.length; index++) {
-			shape = process.shape[index];
-			int targetX = x + shape[0];
-			int targetY = y + shape[1];
-			
-			this.segments[targetY][targetX] = process.segments[index];
-			process.segments[index].gridX = targetX;
-			process.segments[index].gridY = targetY;
+
+		process.setSizes(this.maxSize / Math.max(this.gridWidth, this.gridHeight));
+
+		for (int index = 0; index < process.segments.size(); index++) {
+			Segment segment = process.segments.get(index);
+			int ramX = x + segment.relativeX;
+			int ramY = y + segment.relativeY;
+
+			segment.ramX = ramX;
+			segment.ramY = ramY;
+			this.grid[ramY][ramX] = segment;
 		}
 		return true;
 	}
 
 	private boolean isSameProcess(int col, int row, Process process) {
-		return col >= 0 && col < this.segments[0].length
-			&& row >= 0 && row < this.segments.length
-			&& this.segments[row][col] != null
-			&& this.segments[row][col].parentProcess == process;
+		return col >= 0 && col < this.grid[0].length
+			&& row >= 0 && row < this.grid.length
+			&& this.grid[row][col] != null
+			&& this.grid[row][col].parentProcess == process;
 	}
-
-	private void drawProcessOutline(Graphics g, Process process, int thickness) { // Thickness expands OUTWARDS, not INWARDS
+	// 																 Thickness expands OUT, not IN
+	private void drawProcessOutline(Graphics g, Process process, int thickness) {
 		int tileX;
 		int tileY;
 		int row;
 		int col;
 		int thickIndex;
 
-		for (row = 0; row < this.segments.length; row++) {
-			for (col = 0; col < this.segments[0].length; col++) {
-				Segment segment = this.segments[row][col];
+		for (row = 0; row < this.grid.length; row++) {
+			for (col = 0; col < this.grid[0].length; col++) {
+				Segment segment = this.grid[row][col];
 				if (segment != null && segment.parentProcess == process) {
 					tileX = this.x + this.segmentSize * col;
 					tileY = this.y + this.segmentSize * row;
@@ -238,10 +202,10 @@ public class RAMTray extends GameObject {
 
 					for (thickIndex = 0; thickIndex < thickness; thickIndex++) {
 						// Only extend outline outward if there is NO adjacent tile on that side
-						int leftExt = hasLeft ? 0 : thickIndex;
-						int rightExt = hasRight ? 0 : thickIndex;
-						int topExt = hasTop ? 0 : thickIndex;
-						int bottomExt = hasBottom ? 0 : thickIndex;
+						int leftExt = (hasLeft ? 0 : thickIndex);
+						int rightExt = (hasRight ? 0 : thickIndex);
+						int topExt = (hasTop ? 0 : thickIndex);
+						int bottomExt = (hasBottom ? 0 : thickIndex);
 
 						// Top edge
 						if (!hasTop) {
@@ -269,53 +233,64 @@ public class RAMTray extends GameObject {
 		When deleting a stack in a process chain, the chopped off head has to move back towards the heap to rechain itself
 		The way it does this is like the game "Snake" (Every stack follows its buddy's path to "slither" back into place)
 	*/
-	public void removeSegment(Segment target) {
+	public void removeSegment(Segment targetSegment) {
 		int deletedIndex = -1;
 		int index;
 
-		int emptyGridX = target.gridX;
-		int emptyGridY = target.gridY;
-		int nextEmptyGridX;
-		int nextEmptyGridY;
+		int emptyRamX = targetSegment.ramX;
+		int emptyRamY = targetSegment.ramY;
+		int nextEmptyRamX;
+		int nextEmptyRamY;
 
 		// Find where this segment is in the process's chain
-		for (index = 0; index < target.parentProcess.segments.length; index++) {
-			if (target.parentProcess.segments[index] == target) {
+		for (index = 0; index < targetSegment.parentProcess.segments.size(); index++) {
+			if (targetSegment.parentProcess.segments.get(index) == targetSegment) {
 				deletedIndex = index;
 				break;
 			}
 		}
+		if (deletedIndex <= 0) {
+			return;
+		}
 
-		this.segments[emptyGridY][emptyGridX] = null; // Remove from RAM Tray
-		target.parentProcess.segments[deletedIndex] = null; // Remove from parent process
+		this.grid[emptyRamY][emptyRamX] = null; // Remove from RAM Tray
+		targetSegment.parentProcess.segments.remove(deletedIndex); // Remove from parent process
 		OS.points += 8;
 
+		// Grab the Heap to calculate new relative offsets
+		Heap heap = (Heap)targetSegment.parentProcess.segments.get(0);
+
 		// Slide all subsequent connected segments forward like a snake
-		for (index = deletedIndex+1; index < target.parentProcess.segments.length; index++) {
-			Segment currentSegment = target.parentProcess.segments[index];
+		for (index = deletedIndex; index < targetSegment.parentProcess.segments.size(); index++) {
+			Segment currentSegment = targetSegment.parentProcess.segments.get(index);
 
 			if (currentSegment != null) {
-				nextEmptyGridX = currentSegment.gridX;
-				nextEmptyGridY = currentSegment.gridY;
-				this.segments[nextEmptyGridY][nextEmptyGridX] = null;
-				this.segments[emptyGridY][emptyGridX] = currentSegment;
+				nextEmptyRamX = currentSegment.ramX;
+				nextEmptyRamY = currentSegment.ramY;
+				this.grid[nextEmptyRamY][nextEmptyRamX] = null;
+				this.grid[emptyRamY][emptyRamX] = currentSegment;
 
-				currentSegment.gridX = emptyGridX;
-				currentSegment.gridY = emptyGridY;
-				emptyGridX = nextEmptyGridX;
-				emptyGridY = nextEmptyGridY;
+				currentSegment.ramX = emptyRamX;
+				currentSegment.ramY = emptyRamY;
+
+				// Update relative offsets so Process.render() draws them in the new spots
+				currentSegment.relativeX = emptyRamX - heap.ramX;
+				currentSegment.relativeY = emptyRamY - heap.ramY;
+
+				emptyRamX = nextEmptyRamX;
+				emptyRamY = nextEmptyRamY;
 			}
 		}
+
 		// If there's literally just the heap left, remove the heap and its parent process
 		int aliveSegments = 0;
-		for (index = 0; index < target.parentProcess.segments.length; index++) {
-			if (target.parentProcess.segments[index] != null) {
+		for (index = 0; index < targetSegment.parentProcess.segments.size(); index++) {
+			if (targetSegment.parentProcess.segments.get(index) != null) {
 				aliveSegments++;
 			}
 		}
 		if (aliveSegments == 1) {
-			Heap heap = (Heap)target.parentProcess.segments[0];
-			this.segments[heap.gridY][heap.gridX] = null; // Remove from RAM Tray
+			this.grid[heap.ramY][heap.ramX] = null; // Remove from RAM Tray
 
 			// Remove from OS.processes using the heap's PID
 			for (index = 0; index < OS.processes.size(); index++) {

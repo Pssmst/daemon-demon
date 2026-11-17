@@ -8,6 +8,8 @@ public class Desk extends GameObject {
 	public String policy;
 	public ArrayList<Window> windows;
 
+	public int bgDotsSpacing;
+
 	public Desk() {
 		this.windows = new ArrayList<>();
 		this.requestedProcesses = new ArrayList<>();
@@ -17,17 +19,24 @@ public class Desk extends GameObject {
 		this.policy = "";
 		this.windows.clear();
 		this.requestedProcesses.clear();
-		this.windows.add(new Window());
+
+		this.width = 351;
+		this.height = Game.gameDim.height - Text.getHeight();
+		this.x = Game.gameDim.width - this.width;
+		this.y = Text.getHeight();
+		this.bgDotsSpacing = 13;
+
+		this.windows.add(new Window("Policy", "No policies yet \n\n\n\n"));
 		newProcessRequest();
 	}
 
 	public void newProcessRequest() {
-		Process newProcess = new Process();
-		this.requestedProcesses.add(newProcess);
+		Process process = new Process();
+		this.requestedProcesses.add(process);
 
-		Window reqWindow = new Window("New Process Request", newProcess.toString());
-		reqWindow.assignPID(newProcess.pid);
-		this.windows.add(reqWindow);
+		Window window = new Window("New Process Request", process.toString());
+		window.assignParentProcess(process);
+		this.windows.add(window);
 
 		OS.setDelayUntilNextProcessRequest();
 	}
@@ -52,6 +61,18 @@ public class Desk extends GameObject {
 
     @Override
     public void render(Graphics g) {
+		// Draw desk
+		g.setColor(GameColor.DGRAY);
+		g.drawRect(this.x, this.y, this.width, this.height);
+		int row;
+		int col;
+		for (row = 1; row <= this.width / this.bgDotsSpacing; row++) {
+			for (col = 1; col <= this.height / this.bgDotsSpacing; col++) {
+				g.drawRect(this.x + col * this.bgDotsSpacing, this.y + row * this.bgDotsSpacing, 0, 0);
+			}
+		}
+
+		// Draw windows
 		for (Window window : this.windows) {
 			window.render(g);
 		}

@@ -1,6 +1,8 @@
 package game;
 
 import java.awt.Color;
+import java.awt.Graphics;
+import java.util.ArrayList;
 
 public class Process {
 	public int pid;
@@ -11,11 +13,21 @@ public class Process {
 	public String signature;
 	public Color color;
 	public Color dColor;
-	public Color antiColor;
-	public Color antiDColor;
 	
-	public int[][] shape;		// [ (0,0), (dx,dy), (dx,dy), (dx,dy) ]
-	public Segment[] segments;	// [ stack, HEAP,    stack,   stack   ]
+	public ArrayList<Segment> segments;
+	public int segmentsWidth;
+	public int segmentsHeight;
+	public int minX;
+	public int minY;
+
+	public boolean drawSegmentOutline;
+	public boolean drawSegmentDeco;
+	public int segmentSize;
+	public int segmentMargin;
+	public int segmentPadding;
+
+	public int initialClickX; // Vertical line at where the cursor was at as it took this process from its window
+	public int initialSegmentSize; // Vertical line at where the cursor was at as it took this process from its window
 
 	// Debug constructor
 	public Process(int length) {
@@ -46,46 +58,33 @@ public class Process {
 			case 0:
 				this.color = GameColor.RED;
 				this.dColor = GameColor.DRED;
-				this.antiColor = GameColor.CYAN;
-				this.antiDColor = GameColor.DCYAN;
 				break;
 			case 1:
 				this.color = GameColor.GREEN;
 				this.dColor = GameColor.DGREEN;
-				this.antiColor = GameColor.MAGENTA;
-				this.antiDColor = GameColor.DMAGENTA;
 				break;
 			case 2:
 				this.color = GameColor.YELLOW;
 				this.dColor = GameColor.DYELLOW;
-				this.antiColor = GameColor.BLUE;
-				this.antiDColor = GameColor.DBLUE;
 				break;
 			case 3:
 				this.color = GameColor.BLUE;
 				this.dColor = GameColor.DBLUE;
-				this.antiColor = GameColor.YELLOW;
-				this.antiDColor = GameColor.DYELLOW;
 				break;
 			case 4:
 				this.color = GameColor.MAGENTA;
 				this.dColor = GameColor.DMAGENTA;
-				this.antiColor = GameColor.GREEN;
-				this.antiDColor = GameColor.DGREEN;
 				break;
 			case 5:
 				this.color = GameColor.CYAN;
 				this.dColor = GameColor.DCYAN;
-				this.antiColor = GameColor.RED;
-				this.antiDColor = GameColor.DRED;
 				break;
 		}
 	}
 
 	public void initShape(int length) {
-		this.shape = new int[length][2];
-		this.shape[0][0] = 0;
-		this.shape[0][1] = 0;
+		this.segments = new ArrayList<>();
+		this.segments.add(new Heap(this, 0, 0));
 		
 		int currentLength = 1;	//	  -2 -1  0 1  2		A. Start with a tile at virtual space (0,0)
 		int randChoice;			//	-2 ◻ ◻ ◻ ◻ ◻	 B. Randomly move in one of 4 adjacent directions and try to
@@ -94,6 +93,12 @@ public class Process {
 		int y = 0;				//	 1 ◻ ◻ ◼ ◻ ◻	 D. Make first tile the Heap, and the rest become Stacks
 		int dx = 0;				//	 2 ◻ ◻ ◻ ◻ ◻
 		int dy = 0;
+		int index;
+
+		int minX = 0;
+		int maxX = 0;
+		int minY = 0;
+		int maxY = 0;
 
 		while (currentLength < length) {
 			alreadyExists = false;
@@ -117,9 +122,9 @@ public class Process {
 					break;
 			}
 
-			for (int[] cord : this.shape) {
+			for (index = 0; index < this.segments.size(); index++) {
 				// If this position already exists in the shape
-				if (cord[0] == x + dx && cord[1] == y + dy) {
+				if ((this.segments.get(index).relativeX == x + dx) && (this.segments.get(index).relativeY == y + dy)) {
 					alreadyExists = true;
 					break;
 				}
@@ -128,26 +133,132 @@ public class Process {
 			y += dy;
 
 			if (!alreadyExists) {
-				this.shape[currentLength][0] = x;
-				this.shape[currentLength][1] = y;
+				this.segments.add(new Stack(this, x, y));
 				currentLength++;
+
+				if (x < minX) minX = x;
+				if (x > maxX) maxX = x;
+				if (y < minY) minY = y;
+				if (y > maxY) maxY = y;
 			}
 		}
+		this.segmentsWidth = (maxX - minX) + 1;
+		this.segmentsHeight = (maxY - minY) + 1;
+		this.minX = minX;
+		this.minY = minY;
+	}
+
+	public void setSizes(int size) {
+		this.segmentSize = size;
+
+		this.drawSegmentOutline = true;
+		this.drawSegmentDeco = true;
 		
-		int numSegments = this.shape.length;
-		this.segments = new Segment[numSegments];
-		
-		int index;
-		for (index = 0; index < numSegments; index++) {
-			if (index == 0) {
-				this.segments[index] = new Heap(this);
-			} else {
-				this.segments[index] = new Stack(this);
-			}
+		if (size <= 5) {
+			this.drawSegmentOutline = false;
+			this.drawSegmentDeco = false;
+			this.segmentMargin = 0;
+			this.segmentPadding = 1;
+		}
+		else if (size <= 7) {
+			this.drawSegmentDeco = false;
+			this.segmentMargin = 0;
+			this.segmentPadding = 1;
+		}
+		else if (size <= 10) {
+			this.drawSegmentDeco = false;
+			this.segmentMargin = 1;
+			this.segmentPadding = 1;
+		}
+		else if (size <= 13) {
+			this.segmentMargin = 1;
+			this.segmentPadding = 1;
+		}
+		else if (size <= 16) {
+			this.segmentMargin = 2;
+			this.segmentPadding = 1;
+		}
+		else if (size <= 24) {
+			this.segmentMargin = 2;
+			this.segmentPadding = 2;
+		}
+		else if (size <= 33) {
+			this.segmentMargin = 3;
+			this.segmentPadding = 3;
+		}
+		else {
+			this.segmentMargin = 4;
+			this.segmentPadding = 4;
 		}
 	}
 
-	/*
+	public void render(Graphics g, int x, int y) {
+		Segment segment;
+		int tileX;
+		int tileY;
+		int index;
+		int innerSize = this.segmentSize - 1 - (segmentMargin + 1) * 2;
+
+		for (index = 0; index < this.segments.size(); index++) {
+			segment = this.segments.get(index);
+
+			// Grid origin
+			tileX = x + this.segmentSize * segment.relativeX;
+			tileY = y + this.segmentSize * segment.relativeY;
+
+			// Draw connecting line
+			if (index < this.segments.size()-1) {
+				Segment nextSegment = this.segments.get(index+1);
+				g.setColor(this.dColor);
+				g.drawLine(
+					tileX + this.segmentSize/2,
+					tileY + this.segmentSize/2,
+					x + (segmentSize * nextSegment.relativeX) + this.segmentSize/2,
+					y + (segmentSize * nextSegment.relativeY) + this.segmentSize/2
+				);
+			}
+
+			// Segment origin
+			tileX += this.segmentMargin + 1;
+			tileY += this.segmentMargin + 1;
+
+			int decoOffset = (drawSegmentDeco ? -1 : 1);
+
+			if (drawSegmentDeco) {
+				g.setColor(segment.parentProcess.dColor);
+				g.drawRect(tileX+1, tileY+1, innerSize, innerSize);
+			}
+			g.setColor(segment.parentProcess.color);
+			g.drawRect(tileX, tileY, innerSize + decoOffset, innerSize + decoOffset);
+			
+			if (segment.isHeap) {
+				g.setColor(GameColor.BLACK);
+				g.drawRect(tileX+1, tileY+1, innerSize-2 + decoOffset, innerSize-2 + decoOffset);
+				
+				g.setColor(segment.parentProcess.color);
+				g.fillRect(
+					tileX + this.segmentPadding + 1,
+					tileY + this.segmentPadding + 1,
+					innerSize + 1 + decoOffset - (segmentPadding + 1) * 2,
+					innerSize + 1 + decoOffset - (segmentPadding + 1) * 2
+				);
+			}
+			else {
+				if (drawSegmentOutline) {
+					g.setColor(segment.parentProcess.dColor);
+					g.fillRect(tileX+1, tileY+1, innerSize-1 + decoOffset, innerSize-1 + decoOffset);
+					g.setColor(segment.parentProcess.color);
+					g.fillRect(tileX+1, tileY+1, (int)Math.ceil(((Stack)segment).completion * (innerSize-2 + decoOffset)), innerSize - 1 + decoOffset);
+				}
+				else {
+					g.setColor(segment.parentProcess.dColor);
+					g.fillRect(tileX, tileY, innerSize+1 + decoOffset, innerSize+1 + decoOffset);
+					g.setColor(segment.parentProcess.color);
+					g.fillRect(tileX, tileY, (int)Math.ceil(((Stack)segment).completion * (innerSize + 1 + decoOffset)), innerSize + 1 + decoOffset);
+				}
+			}
+		}
+	}
 	@Override
 	public String toString() {
 		return String.format("PID: %d\nPPID: %d\nType: %s\nOwner: %s\nPriority: %d\nSignature: %s",
@@ -159,56 +270,4 @@ public class Process {
 			this.signature
 		);
 	}
-	*/
-		@Override
-	public String toString() {
-		// Find bounding box of the shape
-		int minX = 0, maxX = 0, minY = 0, maxY = 0;
-		for (int[] coord : this.shape) {
-			if (coord[0] < minX) minX = coord[0];
-			if (coord[0] > maxX) maxX = coord[0];
-			if (coord[1] < minY) minY = coord[1];
-			if (coord[1] > maxY) maxY = coord[1];
-		}
-
-		int cols = maxX - minX + 1;
-		int rows = maxY - minY + 1;
-		char[][] grid = new char[rows][cols];
-
-		// Fill with spaces
-		for (int r = 0; r < rows; r++) {
-			for (int c = 0; c < cols; c++) {
-				grid[r][c] = ' ';
-			}
-		}
-
-		// Populate H (index 0) and S (all other indices)
-		for (int i = 0; i < this.shape.length; i++) {
-			int col = this.shape[i][0] - minX;
-			int row = this.shape[i][1] - minY;
-			grid[row][col] = (i == 0) ? '▣' : '■';
-		}
-
-		// Build ASCII shape string
-		StringBuilder shapeStr = new StringBuilder();
-		for (int r = 0; r < rows; r++) {
-			for (int c = 0; c < cols; c++) {
-				shapeStr.append(grid[r][c]);
-			}
-			if (r < rows - 1) {
-				shapeStr.append('\n');
-			}
-		}
-
-		return String.format("PID: %d\nPPID: %d\nType: %s\nOwner: %s\nPriority: %d\nSignature: %s\n\n%s",
-			this.pid,
-			this.ppid,
-			this.type,
-			this.owner,
-			this.priority,
-			this.signature,
-			shapeStr.toString()
-		);
-	}
-
 }

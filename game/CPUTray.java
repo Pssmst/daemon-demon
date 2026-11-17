@@ -15,7 +15,7 @@ public class CPUTray extends GameObject {
 	public int coreBarWidth = this.coreStackSize - (this.corePadding * 2) + 1;
 	public int coreHeight = (this.coreMargin * 2) + (this.coreStackSize * Core.numLogicalProcessors) + (this.coreMargin * (Core.numLogicalProcessors - 1));
 
-	public int numCores = 4;
+	public int numCores = 2;
 	public Core[] cores;
 	
 	public CPUTray(int x, int y) {
@@ -55,7 +55,7 @@ public class CPUTray extends GameObject {
 					stack.isHovered = (OS.mouseX > stackX) && (OS.mouseX <= stackX + this.coreStackSize) && (OS.mouseY > stackY) && (OS.mouseY <= stackY + this.coreStackSize);
 					
 					// Delete on completion
-					if (stack.completion >= 1f) {
+					if (stack.completion >= 1.0) {
 						OS.ramTray.removeSegment(stack); // Remove from RAMTray
 						this.cores[index].stacks[stackIndex] = null; // Remove from CPUTray
 					}

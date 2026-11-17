@@ -22,6 +22,12 @@ public class GameColor {
 	public static Color CYAN;
 	public static Color WHITE;
 
+	public static Color WINDOW_BORDER_COLOR = new Color(95, 152, 255);
+	public static Color WINDOW_HEADER_BG_COLOR = new Color(6, 74, 217);
+	public static Color WINDOW_HEADER_TEXT_COLOR = new Color(255,255,255);
+	public static Color WINDOW_CONTENT_BG_COLOR = new Color(231, 224, 198);
+	public static Color WINDOW_CONTENT_TEXT_COLOR = new Color(66, 57, 46);
+
 	public static Color transparentize(Color color, int alpha) {
 		return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
 	}

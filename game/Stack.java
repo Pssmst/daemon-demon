@@ -7,8 +7,8 @@ public class Stack extends Segment {
 	public boolean isComplete;
 	public String type;
 
-	public Stack(Process parentProcess) {
-		super(parentProcess, false);
+	public Stack(Process parentProcess, int relativeX, int relativeY) {
+		super(parentProcess, false, relativeX, relativeY);
 		this.tid = ++OS.id;
 		this.completion = 0.0;
 		this.isActive = false;
