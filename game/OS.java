@@ -59,7 +59,7 @@ public class OS extends Game {
 	}
 
 	public static void setDelayUntilNextProcessRequest() {
-		OS.delayUntilNextProcessRequest = Rand.randInt(5, 10);
+		OS.delayUntilNextProcessRequest = Rand.randDouble(15,35);
 	}
 
 	@Override
@@ -170,6 +170,14 @@ public class OS extends Game {
 		if (Game.fullscreen && e.getKeyCode() == KeyEvent.VK_ESCAPE) {
 			System.exit(0);
 		}
+		if (e.getKeyCode() == KeyEvent.VK_Q) {
+			OS.ramTray.maxSize--;
+			OS.ramTray.setSizes();
+		}
+		if (e.getKeyCode() == KeyEvent.VK_E) {
+			OS.ramTray.maxSize++;
+			OS.ramTray.setSizes();
+		}
 		// Press enter to accept the top-most process request
 		if (!OS.desk.requestedProcesses.isEmpty() && e.getKeyCode() == KeyEvent.VK_ENTER) {
 			Process targetProcess = null;
@@ -228,7 +236,7 @@ public class OS extends Game {
 	@Override public void keyTyped(KeyEvent e) {}
 
 	public static void main(String[] args) {
-		OS game = new OS("Daemon Demon", 640, 360, 3);
+		OS game = new OS("Daemon Demon", 640, 360, 2);
 		game.start();
 	}
 }

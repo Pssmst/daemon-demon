@@ -4,8 +4,27 @@ import java.awt.Color;
 
 
 public class GameColor {
-	public static Color BLACK, DRED, DGREEN, DYELLOW, DBLUE, DMAGENTA, DCYAN, GRAY;
-	public static Color DGRAY, RED,  GREEN,  YELLOW,  BLUE,  MAGENTA,  CYAN,  WHITE;
+	public static Color BLACK;
+	public static Color DRED;
+	public static Color DGREEN;
+	public static Color DYELLOW;
+	public static Color DBLUE;
+	public static Color DMAGENTA;
+	public static Color DCYAN;
+	public static Color GRAY;
+
+	public static Color DGRAY;
+	public static Color RED;
+	public static Color GREEN;
+	public static Color YELLOW;
+	public static Color BLUE;
+	public static Color MAGENTA;
+	public static Color CYAN;
+	public static Color WHITE;
+
+	public static Color transparentize(Color color, int alpha) {
+		return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
+	}
 
 	public static final int[] DOS = {
 		0x000000, 0x800000, 0x008000, 0x808000, 0x000080, 0x800080, 0x008080, 0xAAAAAA,
@@ -58,6 +77,7 @@ public class GameColor {
 		DMAGENTA= new Color(palette[5]);
 		DCYAN	= new Color(palette[6]);
 		GRAY	= new Color(palette[7]);
+		
 		DGRAY	= new Color(palette[8]);
 		RED		= new Color(palette[9]);
 		GREEN	= new Color(palette[10]);

@@ -17,7 +17,7 @@ public class Process {
 	public int[][] shape;		// [ (0,0), (dx,dy), (dx,dy), (dx,dy) ]
 	public Segment[] segments;	// [ stack, HEAP,    stack,   stack   ]
 
-	// Argument constructor is actually for dev
+	// Debug constructor
 	public Process(int length) {
 		this.pid = ++OS.id;
 		this.ppid = 1;

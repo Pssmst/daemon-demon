@@ -17,8 +17,8 @@ import javax.swing.JPanel;
 public abstract class Game extends JPanel implements Runnable, MouseListener, MouseMotionListener, KeyListener {
 	private static final long serialVersionUID = 1544878978114485164L;
 
-	public static Dimension windowDim;	// External
-	public static Dimension gameDim;	// Internal
+	public static Dimension windowDim;	// Window pixels
+	public static Dimension gameDim;	// Game pixels
 	public static int scale;
 	public static boolean fullscreen;
 
@@ -27,8 +27,12 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	public Thread gameLoop;
 
 	private BufferedImage canvas;
-	private int drawX, drawY, drawW, drawH;   // where the canvas lands on the panel
-	private volatile int windowMouseX, windowMouseY; // window pixels, written by Swing's thread
+	private int drawX;
+	private int drawY;
+	private int drawW;
+	private int drawH;
+	private volatile int windowMouseX;
+	private volatile int windowMouseY;
 
 	public Game() {}
 	

@@ -23,7 +23,7 @@ public class Text {
 		try (InputStream in = Text.class.getResourceAsStream(path)) {
 			return Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(height);
 		} catch (Exception e) {
-			return new Font(Font.MONOSPACED, Font.PLAIN, (int) height);
+			return new Font(Font.MONOSPACED, Font.PLAIN, (int)height);
 		}
 	}
 
@@ -34,7 +34,7 @@ public class Text {
 	public static int getHeight() {
 		return FONT_HEIGHT;
 	}
-	public static int getHeight(String str) {   // number of lines
+	public static int getHeight(String str) {
 		int lines = 1;
 		for (int i = 0; i < str.length(); i++) {
 			if (str.charAt(i) == '\n') lines++;

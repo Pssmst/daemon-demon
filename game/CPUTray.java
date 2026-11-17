@@ -4,7 +4,18 @@ import java.awt.Color;
 import java.awt.Graphics;
 
 public class CPUTray extends GameObject {
-	public int numCores = 1;
+	public int coreSize = 50;
+	
+	public int coreXGap = 3;
+	public int coreMargin = 2;
+	public int corePadding = 3;
+	public int coreBarHeight = 6;
+
+	public int coreStackSize = this.coreSize - (this.coreMargin * 2);
+	public int coreBarWidth = this.coreStackSize - (this.corePadding * 2) + 1;
+	public int coreHeight = (this.coreMargin * 2) + (this.coreStackSize * Core.numLogicalProcessors) + (this.coreMargin * (Core.numLogicalProcessors - 1));
+
+	public int numCores = 4;
 	public Core[] cores;
 	
 	public CPUTray(int x, int y) {
@@ -32,16 +43,16 @@ public class CPUTray extends GameObject {
 
 		// Update every Stack/LogicalProcessor/Thread in every core
 		for (index = 0; index < this.cores.length; index++) {
-			coreX = this.x + (Core.size + Core.xGap) * index;
-			stackX = coreX + Core.margin;
-			stackY = this.y + Core.margin;
+			coreX = this.x + (this.coreSize + this.coreXGap) * index;
+			stackX = coreX + this.coreMargin;
+			stackY = this.y + this.coreMargin;
 
 			// Iterate through logical processors in the core
 			for (stackIndex = 0; stackIndex < Core.numLogicalProcessors; stackIndex++) {
 				stack = this.cores[index].stacks[stackIndex];
 				if (stack != null) {
 					// Mouse collision
-					stack.isHovered = (OS.mouseX > stackX) && (OS.mouseX <= stackX + Core.stackSize) && (OS.mouseY > stackY) && (OS.mouseY <= stackY + Core.stackSize);
+					stack.isHovered = (OS.mouseX > stackX) && (OS.mouseX <= stackX + this.coreStackSize) && (OS.mouseY > stackY) && (OS.mouseY <= stackY + this.coreStackSize);
 					
 					// Delete on completion
 					if (stack.completion >= 1f) {
@@ -52,7 +63,7 @@ public class CPUTray extends GameObject {
 						stack.update();
 					}
 				}
-				stackY += Core.stackSize + Core.margin;
+				stackY += this.coreStackSize + this.coreMargin;
 			}
 		}
 	}
@@ -72,24 +83,24 @@ public class CPUTray extends GameObject {
 		int stackIndex;
 
 		for (index = 0; index < this.cores.length; index++) {
-			coreX = this.x + (Core.size + Core.xGap) * index;
-			stackX = coreX + Core.margin;
-			stackY = this.y + Core.margin;
-			stackTextX = stackX + Core.padding;
+			coreX = this.x + (this.coreSize + this.coreXGap) * index;
+			stackX = coreX + this.coreMargin;
+			stackY = this.y + this.coreMargin;
+			stackTextX = stackX + this.corePadding;
 
 			// Draw outer core border
 			g.setColor(GameColor.WHITE);
-			g.drawRect(coreX, this.y, Core.size, Core.height);
+			g.drawRect(coreX, this.y, this.coreSize, this.coreHeight);
 
 			// Iterate through logical processors in the core
 			for (stackIndex = 0; stackIndex < Core.numLogicalProcessors; stackIndex++) {
 				Stack stack = this.cores[index].stacks[stackIndex];
-				stackTextY = stackY + Core.padding - 1; // Definitely won't be rendering anything in the text ascent, so subtract y by 1
-				barY = stackY + 1 + Core.stackSize - Core.padding - Core.barHeight;
+				stackTextY = stackY + this.corePadding - 1; // Definitely won't be rendering anything in the text ascent, so subtract y by 1
+				barY = stackY + 1 + this.coreStackSize - this.corePadding - this.coreBarHeight;
 
 				if (stack == null) {
 					g.setColor(GameColor.DGRAY);
-					g.drawRect(stackX, stackY, Core.stackSize, Core.stackSize);
+					g.drawRect(stackX, stackY, this.coreStackSize, this.coreStackSize);
 					Text.drawText(g, "" + stackIndex, stackTextX, stackTextY);
 				}
 				else {
@@ -103,7 +114,7 @@ public class CPUTray extends GameObject {
 					
 					// Outline
 					g.setColor(color);
-					g.drawRect(stackX, stackY, Core.stackSize, Core.stackSize);
+					g.drawRect(stackX, stackY, this.coreStackSize, this.coreStackSize);
 
 					stackTextY = Text.drawText(g, stack.type, stackTextX, stackTextY);
 					stackTextY = Text.drawText(g, "PID " + stack.parentProcess.pid, stackTextX, stackTextY);
@@ -111,11 +122,11 @@ public class CPUTray extends GameObject {
 					Text.drawText(g, "TID " + stack.tid, stackTextX, stackTextY);
 
 					// Completion bar
-					g.fillRect(stackX + Core.padding, barY, Core.barWidth, Core.barHeight);
+					g.fillRect(stackX + this.corePadding, barY, this.coreBarWidth, this.coreBarHeight);
 					g.setColor(color);
-					g.fillRect(stackX + Core.padding, barY, (int)(stack.completion * Core.barWidth), Core.barHeight);
+					g.fillRect(stackX + this.corePadding, barY, (int)(stack.completion * this.coreBarWidth), this.coreBarHeight);
 				}
-				stackY += Core.stackSize + Core.margin;
+				stackY += this.coreStackSize + this.coreMargin;
 			}
 		}
 	}
