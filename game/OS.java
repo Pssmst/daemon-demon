@@ -1,8 +1,11 @@
 package game;
 
-import java.awt.Graphics;
+import game.tasks.Task;
+import game.tasks.TaskPayload;
+import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
 import java.util.ArrayList;
 
 public class OS extends Game {
@@ -14,10 +17,11 @@ public class OS extends Game {
 	private static final int[] CURSOR_INNER_X = { 1, 8, 5, 4, 1 };
 	private static final int[] CURSOR_INNER_Y = { 1, 8, 8, 7, 10 };
 
-	// Mouse
+	// Input
 	public static int mouseX;
 	public static int mouseY;
 	public boolean shouldDrawCursor;
+	public static boolean isTypingPayload;
 
 	// Game
 	public static int day;
@@ -26,12 +30,13 @@ public class OS extends Game {
 	public static int id;
 	public static double delayUntilNextProcessRequest;
 
-	// Game
+	public static ArrayList<Process> processes;
+	public static Process processAtCursor;
+	public static Task activeTask;
+
 	public static RAMTray ramTray;
 	public static CPUTray cpuTray;
 	public static Desk desk;
-	public static ArrayList<Process> processes;
-	public static Process processAtCursor;
 
 	public OS(String name, int width, int height, int scale) {
 		super(name, width, height, scale);
@@ -40,16 +45,16 @@ public class OS extends Game {
 		OS.id = 400;
 		OS.lastValidId = 400;
 
+		OS.processes = new ArrayList<>();
 		OS.ramTray = new RAMTray(20, 20);
 		OS.cpuTray = new CPUTray(20, 180);
 		OS.desk = new Desk();
-		OS.processes = new ArrayList<>();
 		Time.reset();
 	}
 
 	@Override
 	public void init() {
-		GameColor.setTheme(GameColor.DOS);
+		GameColor.setTheme();
 
 		OS.ramTray.init();
 		OS.cpuTray.init();
@@ -59,7 +64,22 @@ public class OS extends Game {
 	}
 
 	public static void setDelayUntilNextProcessRequest() {
-		OS.delayUntilNextProcessRequest = Rand.randDouble(3,6);
+		OS.delayUntilNextProcessRequest = Rand.randDouble(10,10);
+	}
+
+	public static void changeTheme(int step) {
+		GameColor.themeIndex = Math.floorMod(GameColor.themeIndex + step, GameColor.THEMES.length);
+		GameColor.setTheme();
+
+		for (Process process : OS.processes) {
+			process.applyColors();
+		} 
+		for (Process process : OS.desk.requestedProcesses) {
+			process.applyColors();
+		}
+		if (OS.processAtCursor != null) {
+			OS.processAtCursor.applyColors();
+		}
 	}
 
 	@Override
@@ -78,7 +98,7 @@ public class OS extends Game {
 
 		// Scale the process at the cursor in relation to how close it is to the RAM tray
 		if (OS.processAtCursor != null) {
-			int ramTrayRightX = OS.ramTray.x + (OS.ramTray.gridWidth * OS.ramTray.segmentSize);
+			int ramTrayRightX = OS.ramTray.x + OS.ramTray.width;
 			double closenessToRamTray = OS.clampDouble(0.0, 1 - ((double)OS.mouseX - ramTrayRightX) / (OS.processAtCursor.initialClickX - ramTrayRightX), 1.0);
 			OS.processAtCursor.setSizes((int)(OS.processAtCursor.initialSegmentSize + (OS.ramTray.segmentSize - OS.processAtCursor.initialSegmentSize) * closenessToRamTray));
 		}
@@ -86,16 +106,24 @@ public class OS extends Game {
 		OS.ramTray.update();
 		OS.cpuTray.update();
 		OS.desk.update();
+
+		if (OS.activeTask != null && OS.activeTask.isActive) {
+			OS.activeTask.update();
+		}
 	}
 
 	@Override
-	public void render(Graphics g) {
+	public void render(Graphics2D g) {
 		g.setFont(Text.font);
 		
 		// Draw GameObjects
 		OS.ramTray.render(g);
 		OS.cpuTray.render(g);
 		OS.desk.render(g);
+
+		if (OS.activeTask != null && OS.activeTask.isActive) {
+			OS.activeTask.render(g);
+		}
 
 		// Draw process at cursor
 		if (OS.processAtCursor != null) {
@@ -107,7 +135,10 @@ public class OS extends Game {
 		g.fillRect(0, 0, Game.gameDim.width, Text.getHeight());
 		g.setColor(GameColor.WHITE);
 		g.drawLine(0, Text.getHeight(), Game.gameDim.width, Text.getHeight());
-		Text.drawText(g, String.format("Day %d │ %.2fs │ %d₿", OS.day, Time.elapsed / 1000.0, OS.points), 0, 0);
+		Text.drawText(g, String.format(
+			"Day %d │ %.2fs │ %d₿ | %s",
+			OS.day, Time.elapsed / 1000.0, OS.points, GameColor.currentThemeName
+		), 0, 0);
 
 		// Draw cursor
 		if (this.shouldDrawCursor) {
@@ -153,28 +184,34 @@ public class OS extends Game {
 	public void mouseReleased(MouseEvent e) {
 		// Left click
 		if (e.getButton() == MouseEvent.BUTTON1) {
-			Segment segment;
+			Stack stack;
 			int threadIndex;
 			int index;
 
 			// Stop window dragging
 			for (Window window : OS.desk.windows) {
-				window.isDragged = false;
+				window.isDragging = false;
 			}
 
 			// Load clicked stack into CPU
 			for (Process process : OS.processes) {
 				for (index = 1; index < process.segments.size(); index++) {
-					segment = process.segments.get(index);
+					stack = (Stack)process.segments.get(index);
 
-					if (segment != null && segment.isHovered && !((Stack)segment).isActive) {
+					// If stack clicked in RAM, load stack into CPU
+					if (stack.isHoveredRAM && !stack.isInCPU) {
 						for (threadIndex = 0; threadIndex < Core.numLogicalProcessors; threadIndex++) {
 							for (Core core : OS.cpuTray.cores) {
-								if (core.tryLoadStack((Stack) segment, threadIndex)) {
+								if (core.tryLoadStack(stack, threadIndex)) {
 									return;
 								}
 							}
 						}
+					}
+					// If stack clicked in CPU, begin task
+					if (stack.isInCPU) {
+						OS.activeTask = stack.task;
+						OS.activeTask.init();
 					}
 				}
 			}
@@ -213,30 +250,64 @@ public class OS extends Game {
 		this.shouldDrawCursor = false;
 	}
 
+	@Override
+	public void mouseWheelMoved(MouseWheelEvent e) {
+		int notches = e.getWheelRotation();
+
+		// Rotate the held process with the scroll wheel
+		if (OS.processAtCursor != null) {
+			if (notches < 0) {
+				OS.processAtCursor.rotate(true);
+			} else if (notches > 0) {
+				OS.processAtCursor.rotate(false);
+			}
+		}
+	}
+
 	// Keys
 	@Override
 	public void keyPressed(KeyEvent e) {
-		// Escape
-		if (e.getKeyCode() == KeyEvent.VK_ESCAPE && Game.fullscreen) {
+		if (e.getKeyCode() == KeyEvent.VK_ESCAPE && Game.isFullscreen) {
 			System.exit(0);
 		}
-		// Q
-		if (e.getKeyCode() == KeyEvent.VK_Q) {
-			OS.ramTray.maxSize--;
-			OS.ramTray.setSegmentSize();
+
+		// For typing payload
+		if (OS.isTypingPayload) {
+			if (OS.activeTask.isActive && OS.activeTask.name.equals("payload")) {
+				((TaskPayload)OS.activeTask).registerKeyEvent(e);
+			}
 		}
-		// E
-		if (e.getKeyCode() == KeyEvent.VK_E) {
-			OS.ramTray.maxSize++;
-			OS.ramTray.setSegmentSize();
+		// For not typing payload
+		else {
+			if (e.getKeyCode() == KeyEvent.VK_Q) {
+				OS.ramTray.maxSize--;
+				OS.ramTray.setSegmentSize();
+			}
+			if (e.getKeyCode() == KeyEvent.VK_E) {
+				OS.ramTray.maxSize++;
+				OS.ramTray.setSegmentSize();
+			}
+			if (OS.processAtCursor != null) {
+				if (e.getKeyCode() == KeyEvent.VK_A) {
+					OS.processAtCursor.rotate(false);
+				}
+				if (e.getKeyCode() == KeyEvent.VK_D) {
+					OS.processAtCursor.rotate(true);
+				}
+			}
+			if (e.getKeyCode() == KeyEvent.VK_Z) {
+				OS.changeTheme(-1);
+			}
+			if (e.getKeyCode() == KeyEvent.VK_C) {
+				OS.changeTheme(1);
+			}
 		}
 	}
-    @Override public void keyReleased(KeyEvent e) {}
+	@Override public void keyReleased(KeyEvent e) {}
 	@Override public void keyTyped(KeyEvent e) {}
 
-	public static void main(String[] args) {
-		OS game = new OS("Daemon Demon", 640, 360, 2);
-		game.start();
+	public static boolean mouseCollides(int x, int y, int width, int height) {
+		return ((OS.mouseX > x) && (OS.mouseX < x + width) && (OS.mouseY > y) && (OS.mouseY < y + height));
 	}
 
 	public static int clampInt(int min, int var, int max) {
@@ -244,5 +315,10 @@ public class OS extends Game {
 	}
 	public static double clampDouble(double min, double var, double max) {
 		return Math.max(min, Math.min(var, max));
+	}
+
+	public static void main(String[] args) {
+		OS game = new OS("Daemon Demon", 640, 360, 3);
+		game.start();
 	}
 }

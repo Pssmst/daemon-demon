@@ -1,6 +1,7 @@
 package game;
 
-import java.awt.Graphics;
+import java.awt.Color;
+import java.awt.Graphics2D;
 
 public class Window extends GameObject {
 	// Header's bottom pixel line and Content's top pixel line are shared (so 3+3 nets a total Window height of 5)
@@ -19,7 +20,30 @@ public class Window extends GameObject {
 	
 	public int dragOffsetX;
 	public int dragOffsetY;
-	public boolean isDragged;
+	public boolean isDragging;
+
+	public Color colorBorder;
+	public Color colorHeaderBg;
+	public Color colorHeaderText;
+	public Color colorContentBg;
+	public Color colorContentText;
+
+	public void setWindowTheme(int theme) {
+		if (theme == 0) {
+			this.colorBorder = GameColor.WHITE;
+			this.colorHeaderBg = GameColor.BLACK;
+			this.colorHeaderText = GameColor.WHITE;
+			this.colorContentBg = GameColor.BLACK;
+			this.colorContentText = GameColor.WHITE;
+		}
+		else if (theme == 1) {
+			this.colorBorder = GameColor.WINDOW_BORDER;
+			this.colorHeaderBg = GameColor.WINDOW_HEADER_BG;
+			this.colorHeaderText = GameColor.WINDOW_HEADER_TEXT;
+			this.colorContentBg = GameColor.WINDOW_CONTENT_BG;
+			this.colorContentText = GameColor.WINDOW_CONTENT_TEXT;
+		}
+	}
 
 	public Window() {
 		this.title = "Window";
@@ -51,7 +75,7 @@ public class Window extends GameObject {
 
 	public void init(boolean calculateSizes) {
 		this.isHovered = false;
-		this.isDragged = false;
+		this.isDragging = false;
 		this.dragOffsetX = 0;
 		this.dragOffsetY = 0;
 		this.headerPadding = (this.headerHeight - Text.getHeight()) / 2;
@@ -79,7 +103,7 @@ public class Window extends GameObject {
 			OS.desk.windows.add(this);
 		}
 
-		this.isDragged = true;
+		this.isDragging = true;
 		this.dragOffsetX = mouseX - this.x;
 		this.dragOffsetY = mouseY - this.y;
 	}
@@ -87,30 +111,30 @@ public class Window extends GameObject {
     @Override
     public void update() {
 		this.isHovered = false;
-		if (this.isDragged) {
+		if (this.isDragging) {
 			this.x = OS.clampInt(OS.desk.x + 1, OS.mouseX - this.dragOffsetX, OS.desk.x + OS.desk.width - this.width);
 			this.y = OS.clampInt(OS.desk.y + 1, OS.mouseY - this.dragOffsetY, OS.desk.y + OS.desk.height - this.height);
 		}
 	}
 
     @Override
-    public void render(Graphics g) {
+    public void render(Graphics2D g) {
 		// Draw header
-		g.setColor(GameColor.WINDOW_HEADER_BG_COLOR);
+		g.setColor(colorHeaderBg);
 		g.fillRect(this.x, this.y, this.width, this.headerHeight);
-		g.setColor(GameColor.WINDOW_BORDER_COLOR);
+		g.setColor(colorBorder);
 		g.drawRect(this.x, this.y, this.width-1, this.headerHeight-1);
-		Text.drawText(g, this.title, this.x+1 + this.headerPadding, this.y - Text.getHeight()/2 + this.headerHeight/2, GameColor.WINDOW_HEADER_TEXT_COLOR);
+		Text.drawText(g, this.title, this.x+1 + this.headerPadding, this.y - Text.getHeight()/2 + this.headerHeight/2, colorHeaderText);
 
 		// Draw body
-		g.setColor(GameColor.WINDOW_CONTENT_BG_COLOR);
+		g.setColor(colorContentBg);
 		g.fillRect(this.x, this.y-1 + this.headerHeight, this.width, this.contentHeight);
-		g.setColor(GameColor.WINDOW_BORDER_COLOR);
+		g.setColor(colorBorder);
 		g.drawRect(this.x, this.y-1 + this.headerHeight, this.width-1, this.contentHeight-1);
-		Text.drawText(g, this.content, this.x+2 + this.contentPadding, this.y + headerHeight + this.contentPadding, GameColor.WINDOW_CONTENT_TEXT_COLOR);
+		Text.drawText(g, this.content, this.x+2 + this.contentPadding, this.y + headerHeight + this.contentPadding, colorContentText);
 
 		// Draw outline
-		if (this.isHovered) {
+		if (this.isHovered && !this.isDragging) {
 			g.setColor(GameColor.WHITE);
 			g.drawRect(this.x-1, this.y-1, this.width+1, this.height+1);
 		}

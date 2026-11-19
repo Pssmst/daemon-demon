@@ -2,7 +2,7 @@ package game;
 
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.io.InputStream;
 
 public class Text {
@@ -54,13 +54,13 @@ public class Text {
 	}
 
 	// Text origin is at top left
-	public static int drawText(Graphics g, String str, int x, int y) {
+	public static int drawText(Graphics2D g, String str, int x, int y) {
 		return drawText(g, str, x, y, g.getColor(), null);
 	}
-	public static int drawText(Graphics g, String str, int x, int y, Color color) {
+	public static int drawText(Graphics2D g, String str, int x, int y, Color color) {
 		return drawText(g, str, x, y, color, null);
 	}
-	public static int drawText(Graphics g, String str, int x, int y, Color color, Color bgColor) {
+	public static int drawText(Graphics2D g, String str, int x, int y, Color color, Color bgColor) {
 		String[] lines = str.split("\n");
 		int index;
 		for (index = 0; index < lines.length; index++) {
@@ -71,7 +71,7 @@ public class Text {
 		return y;
 	}
 
-	private static void drawLine(Graphics g, String str, int x, int y, Color color, Color bgColor) {
+	private static void drawLine(Graphics2D g, String str, int x, int y, Color color, Color bgColor) {
 		if (bgColor != null) {
 			g.setColor(bgColor);
 			g.fillRect(x, y, getWidth(str), FONT_HEIGHT);

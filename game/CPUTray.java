@@ -1,7 +1,7 @@
 package game;
 
 import java.awt.Color;
-import java.awt.Graphics;
+import java.awt.Graphics2D;
 
 public class CPUTray extends GameObject {
 	public int coreSize = 50;
@@ -15,7 +15,7 @@ public class CPUTray extends GameObject {
 	public int coreBarWidth = this.coreStackSize - (this.corePadding * 2) + 1;
 	public int coreHeight = (this.coreMargin * 2) + (this.coreStackSize * Core.numLogicalProcessors) + (this.coreMargin * (Core.numLogicalProcessors - 1));
 
-	public int numCores = 2;
+	public int numCores = 1;
 	public Core[] cores;
 	
 	public CPUTray(int x, int y) {
@@ -52,15 +52,12 @@ public class CPUTray extends GameObject {
 				stack = this.cores[index].stacks[stackIndex];
 				if (stack != null) {
 					// Mouse collision
-					stack.isHovered = (OS.mouseX > stackX) && (OS.mouseX <= stackX + this.coreStackSize) && (OS.mouseY > stackY) && (OS.mouseY <= stackY + this.coreStackSize);
+					stack.isHoveredCPU = OS.mouseCollides(stackX, stackY, this.coreStackSize, this.coreStackSize);
 					
 					// Delete on completion
-					if (stack.completion >= 1.0) {
+					if (stack.task.completion >= 1.0) {
 						OS.ramTray.removeSegment(stack); // Remove from RAMTray
 						this.cores[index].stacks[stackIndex] = null; // Remove from CPUTray
-					}
-					else {
-						stack.update();
 					}
 				}
 				stackY += this.coreStackSize + this.coreMargin;
@@ -69,7 +66,7 @@ public class CPUTray extends GameObject {
 	}
 
 	@Override
-	public void render(Graphics g) {
+	public void render(Graphics2D g) {
 		int coreX;
 		int stackX;
 		int stackY;
@@ -104,7 +101,7 @@ public class CPUTray extends GameObject {
 					Text.drawText(g, "" + stackIndex, stackTextX, stackTextY);
 				}
 				else {
-					if (stack.isHovered) {
+					if (stack.isHoveredCPU || stack.isHoveredRAM) {
 						color = GameColor.WHITE;
 						dColor = GameColor.DGRAY;
 					} else {
@@ -116,15 +113,14 @@ public class CPUTray extends GameObject {
 					g.setColor(color);
 					g.drawRect(stackX, stackY, this.coreStackSize, this.coreStackSize);
 
-					stackTextY = Text.drawText(g, stack.type, stackTextX, stackTextY);
-					stackTextY = Text.drawText(g, "PID " + stack.parentProcess.pid, stackTextX, stackTextY);
+					stackTextY = Text.drawText(g, stack.parentProcess.type.toUpperCase(), stackTextX, stackTextY);
 					g.setColor(dColor);
-					Text.drawText(g, "TID " + stack.tid, stackTextX, stackTextY);
+					Text.drawText(g, String.format("%s\n%d▸%d", stack.task.name.toUpperCase(), stack.parentProcess.pid, stack.tid), stackTextX, stackTextY);
 
 					// Completion bar
 					g.fillRect(stackX + this.corePadding, barY, this.coreBarWidth, this.coreBarHeight);
 					g.setColor(color);
-					g.fillRect(stackX + this.corePadding, barY, (int)(stack.completion * this.coreBarWidth), this.coreBarHeight);
+					g.fillRect(stackX + this.corePadding, barY, (int)(stack.task.completion * this.coreBarWidth), this.coreBarHeight);
 				}
 				stackY += this.coreStackSize + this.coreMargin;
 			}

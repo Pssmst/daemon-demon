@@ -1,7 +1,7 @@
 package game;
 
 import java.awt.Color;
-import java.awt.Graphics;
+import java.awt.Graphics2D;
 
 public abstract class GameObject {
 	public int x;
@@ -26,5 +26,5 @@ public abstract class GameObject {
 	}
 	
 	public abstract void update();
-	public abstract void render(Graphics g);
+	public abstract void render(Graphics2D g);
 }

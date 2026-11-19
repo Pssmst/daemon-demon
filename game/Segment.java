@@ -3,7 +3,8 @@ package game;
 public class Segment {
 	public Process parentProcess;
 	public boolean isHeap;
-	public boolean isHovered;
+	public boolean isHoveredRAM;
+	public boolean isHoveredCPU;
 
 	public int relativeX;
 	public int relativeY;
@@ -16,6 +17,7 @@ public class Segment {
 		this.relativeX = relativeX;
 		this.relativeY = relativeY;
 		
-		this.isHovered = false;
+		this.isHoveredRAM = false;
+		this.isHoveredCPU = false;
 	}
 }

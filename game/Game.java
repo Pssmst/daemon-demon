@@ -2,25 +2,29 @@ package game;
 
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.Point;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.MouseWheelListener;
 import java.awt.image.BufferedImage;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
-public abstract class Game extends JPanel implements Runnable, MouseListener, MouseMotionListener, KeyListener {
+public abstract class Game extends JPanel implements Runnable, MouseListener, MouseMotionListener, MouseWheelListener, KeyListener {
 	private static final long serialVersionUID = 1544878978114485164L;
 
-	public static Dimension windowDim;	// Window pixels
-	public static Dimension gameDim;	// Game pixels
+	public static Dimension windowDim;
+	public static Dimension gameDim;
 	public static int scale;
-	public static boolean fullscreen;
+	public static boolean isFullscreen;
 
 	public JFrame window;
 	public boolean running;
@@ -39,14 +43,14 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	public Game(String name, int width, int height, int scale) {
 		// Init
 		this.window = new JFrame(name);
-		Game.fullscreen = (scale == 3); // Go fullscreen if scale is set to 3
+		Game.isFullscreen = (scale == 3); // Go fullscreen if scale is set to 3
 		Game.gameDim = new Dimension(width, height);
 		this.canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 
-		if (Game.fullscreen) {
+		if (Game.isFullscreen) {
 			Game.windowDim = Toolkit.getDefaultToolkit().getScreenSize();
 			Game.scale = Math.max(1, Math.min(windowDim.width / width, windowDim.height / height));
-			this.window.setUndecorated(true);   // must happen before pack()/setVisible()
+			this.window.setUndecorated(true);
 		} else {
 			Game.scale = scale;
 			Game.windowDim = new Dimension(width * scale, height * scale);
@@ -57,6 +61,7 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 		// Listeners
 		this.addMouseListener(this);
 		this.addMouseMotionListener(this);
+		this.addMouseWheelListener(this);
 		this.addKeyListener(this);
 
 		// Window
@@ -65,7 +70,7 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 		this.setFocusable(true);
 		this.window.add(this);
 
-		if (!Game.fullscreen) {
+		if (!Game.isFullscreen) {
 			this.window.setMinimumSize(Game.windowDim);
 		}
 
@@ -82,7 +87,7 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	// Abstract
 	public abstract void init();
 	public abstract void update();
-	public abstract void render(Graphics g);
+	public abstract void render(Graphics2D g);
 
 	// Screen pixels -> internal (game) pixels
 	public int toGameX(int screenX) {
@@ -105,7 +110,10 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	public void paintComponent(Graphics g) {
 		super.paintComponent(g);
 
-		Graphics graphics = this.canvas.getGraphics();
+		Graphics2D graphics = this.canvas.createGraphics();
+		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+		graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+		graphics.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
 		graphics.setColor(GameColor.BLACK);
 		graphics.fillRect(0, 0, Game.gameDim.width, Game.gameDim.height);
 		this.render(graphics);
@@ -128,6 +136,7 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	@Override public abstract void mouseEntered(MouseEvent e);
 	@Override public abstract void mouseExited(MouseEvent e);
 	@Override public abstract void mouseClicked(MouseEvent e);
+	@Override public abstract void mouseWheelMoved(MouseWheelEvent e);
 	
 	@Override
 	public void mouseMoved(MouseEvent e) {
@@ -164,9 +173,8 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 		this.gameLoop = new Thread(this);
 		this.gameLoop.start();
 
-		if (Game.fullscreen) {
-			GraphicsEnvironment.getLocalGraphicsEnvironment()
-				.getDefaultScreenDevice().setFullScreenWindow(this.window);
+		if (Game.isFullscreen) {
+			GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().setFullScreenWindow(this.window);
 		} else {
 			this.window.setVisible(true);
 		}

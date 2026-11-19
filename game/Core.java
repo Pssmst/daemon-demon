@@ -1,7 +1,7 @@
 package game;
 
 public class Core {
-	public static int numLogicalProcessors = 2;
+	public static int numLogicalProcessors = 1;
 	
 	public Stack[] stacks;
 	public int id;
@@ -23,7 +23,7 @@ public class Core {
 		// Place stack into CPU stack
 		if (index >= 0 && index < Core.numLogicalProcessors && this.stacks[index] == null) {
 			this.stacks[index] = stack;
-			stack.isActive = true;
+			stack.isInCPU = true;
 			return true;
 		}
 		return false;

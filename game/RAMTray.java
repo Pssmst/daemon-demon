@@ -1,15 +1,10 @@
 package game;
 
-import java.awt.Graphics;
+import java.awt.Graphics2D;
 
 public class RAMTray extends GameObject {
 	public int maxSize = 148;
-
-	public boolean drawSegmentOutline;
-	public boolean drawSegmentDeco;
 	public int segmentSize;
-	public int segmentMargin;
-	public int segmentPadding;
 
 	public int gridWidth;
 	public int gridHeight;
@@ -17,8 +12,8 @@ public class RAMTray extends GameObject {
 	
 	public RAMTray(int x, int y) {
 		super(x,y);
-		this.gridWidth = 4;
-		this.gridHeight = 4;
+		this.gridWidth = 2;
+		this.gridHeight = 2;
 		setSegmentSize();
 		init();
 	}
@@ -27,47 +22,11 @@ public class RAMTray extends GameObject {
 	}
 
 	public void setSegmentSize() {
-		int desiredSegmentSize = this.maxSize / Math.max(this.gridWidth, this.gridHeight);
-		this.segmentSize = desiredSegmentSize;
-
-		this.drawSegmentOutline = true;
-		this.drawSegmentDeco = true;
-		
-		if (desiredSegmentSize <= 5) {
-			this.drawSegmentOutline = false;
-			this.drawSegmentDeco = false;
-			this.segmentMargin = 0;
-			this.segmentPadding = 1;
-		}
-		else if (desiredSegmentSize <= 7) {
-			this.drawSegmentDeco = false;
-			this.segmentMargin = 0;
-			this.segmentPadding = 1;
-		}
-		else if (desiredSegmentSize <= 10) {
-			this.drawSegmentDeco = false;
-			this.segmentMargin = 1;
-			this.segmentPadding = 1;
-		}
-		else if (desiredSegmentSize <= 13) {
-			this.segmentMargin = 1;
-			this.segmentPadding = 1;
-		}
-		else if (desiredSegmentSize <= 16) {
-			this.segmentMargin = 2;
-			this.segmentPadding = 1;
-		}
-		else if (desiredSegmentSize <= 24) {
-			this.segmentMargin = 2;
-			this.segmentPadding = 2;
-		}
-		else if (desiredSegmentSize <= 33) {
-			this.segmentMargin = 3;
-			this.segmentPadding = 3;
-		}
-		else {
-			this.segmentMargin = 4;
-			this.segmentPadding = 4;
+		this.segmentSize = this.maxSize / Math.max(this.gridWidth, this.gridHeight);
+		this.width = this.gridWidth * this.segmentSize;
+		this.height = this.gridHeight * this.segmentSize;
+		for (Process process : OS.processes) {
+			process.setSizes(this.segmentSize);
 		}
 	}
 
@@ -85,22 +44,23 @@ public class RAMTray extends GameObject {
 				if (segment != null) {
 					tileX = this.x + this.segmentSize * col;
 					tileY = this.y + this.segmentSize * row;
-					segment.isHovered = (OS.mouseX > tileX) && (OS.mouseX <= tileX + this.segmentSize) && (OS.mouseY > tileY) && (OS.mouseY <= tileY + this.segmentSize);
+					segment.isHoveredRAM = OS.mouseCollides(tileX, tileY, this.segmentSize, this.segmentSize);
 				}
 			}
 		}
 	}
 
 	@Override
-	public void render(Graphics g) {
+	public void render(Graphics2D g) {
 		int row;
 		int col;
-		String processInfoStr;
+		int index;
 		Segment segment;
 		int x;
 		int y;
+		String processInfoStr;
 
-		// Draw grid + segments
+		// Draw grid
 		for (row = 0; row < this.grid.length; row++) {
 			for (col = 0; col < this.grid[0].length; col++) {
 				segment = this.grid[row][col];
@@ -110,25 +70,32 @@ public class RAMTray extends GameObject {
 				// Draw grid outline
 				g.setColor(GameColor.DGRAY);
 				g.drawRect(x, y, this.segmentSize, this.segmentSize);
+			}
+		}
 
-				// Draw process if currently on heap
-				if (segment != null && segment.isHeap) {
+		// Draw processes on grid
+		for (Process process : OS.processes) {
+			for (index = 0; index < process.segments.size(); index++) {
+				segment = process.segments.get(index);
+				x = this.x + this.segmentSize * segment.ramX;
+				y = this.y + this.segmentSize * segment.ramY;
+				if (segment.isHeap) {
 					segment.parentProcess.render(g, x, y);
 				}
 			}
 		}
 		
-		// Draw outlines
+		// Draw outlines of processes
 		for (row = 0; row < this.grid.length; row++) {
 			for (col = 0; col < this.grid[0].length; col++) {
 				segment = this.grid[row][col];
-				if (segment == null || !segment.isHovered) continue;
+				if (segment == null || !(segment.isHoveredRAM || segment.isHoveredCPU)) continue;
 
 				if (segment.isHeap) {
 					g.setColor(GameColor.WHITE);
 					drawProcessOutline(g, segment.parentProcess, 2);
 					
-					processInfoStr = "HEAP\n" + segment.parentProcess.toString();
+					processInfoStr = "HEAP\n" + segment.parentProcess.toString1();
 				}
 				else {
 					g.setColor(GameColor.GRAY);
@@ -139,11 +106,12 @@ public class RAMTray extends GameObject {
 					g.drawRect(this.x + this.segmentSize * col, this.y + this.segmentSize * row, this.segmentSize, this.segmentSize);
 					g.drawRect(this.x + this.segmentSize * col - 1, this.y + this.segmentSize * row - 1, this.segmentSize + 2, this.segmentSize + 2);
 
-					processInfoStr = "STACK\nTID: " + ((Stack)segment).tid + '\n' + segment.parentProcess.toString();
+					processInfoStr = String.format("STACK (%s)\n%s\nTID: %s", ((Stack)segment).task.name.toUpperCase(), segment.parentProcess.toString1(), ((Stack)segment).tid);
 				}
 
-				// Draw processInfo near the mouse
-				Text.drawText(g, processInfoStr, OS.mouseX + 25, OS.mouseY - Text.getHeight()/2, segment.parentProcess.color, GameColor.transparentize(GameColor.BLACK, 160));
+				// Draw processInfo
+				int strHeight = Text.drawText(g, processInfoStr, this.x + this.width + 4, this.y, segment.parentProcess.color);
+				Text.drawText(g, segment.parentProcess.toString2(), this.x + this.width + 4, strHeight, segment.parentProcess.dColor);
 			}
 		}
 	}
@@ -179,8 +147,8 @@ public class RAMTray extends GameObject {
 			&& this.grid[row][col] != null
 			&& this.grid[row][col].parentProcess == process;
 	}
-	// 																 Thickness expands OUT, not IN
-	private void drawProcessOutline(Graphics g, Process process, int thickness) {
+	// 																   Thickness expands OUT, not IN
+	private void drawProcessOutline(Graphics2D g, Process process, int thickness) {
 		int tileX;
 		int tileY;
 		int row;
@@ -229,10 +197,8 @@ public class RAMTray extends GameObject {
 		}
 	}
 
-	/*
-		When deleting a stack in a process chain, the chopped off head has to move back towards the heap to rechain itself
-		The way it does this is like the game "Snake" (Every stack follows its buddy's path to "slither" back into place)
-	*/
+	// When deleting a stack in a process chain, the chopped off head has to move back towards the heap to rechain itself
+	// The way it does this is like the game "Snake" (Every stack follows its buddy's path to "slither" back into place)
 	public void removeSegment(Segment targetSegment) {
 		int deletedIndex = -1;
 		int index;

@@ -1,6 +1,7 @@
 package game;
 
-import java.awt.Graphics;
+import game.tasks.Task;
+import java.awt.Graphics2D;
 import java.util.ArrayList;
 
 public class Desk extends GameObject {
@@ -41,6 +42,13 @@ public class Desk extends GameObject {
 		OS.setDelayUntilNextProcessRequest();
 	}
 
+	public void newTaskWindow(Task task) {
+		Window window = new Window();
+		window.setWindowTheme(0);
+		//window.
+		this.windows.add(window);
+	}
+
     @Override
     public void update() {
 		int index;
@@ -52,7 +60,7 @@ public class Desk extends GameObject {
 		for (index = this.windows.size()-1; index >= 0; index--) {
 			window = this.windows.get(index);
 			// Mouse collision
-			window.isHovered = ((OS.mouseX > window.x) && (OS.mouseX < window.x + window.width) && (OS.mouseY > window.y) && (OS.mouseY < window.y + window.height));
+			window.isHovered = OS.mouseCollides(window.x, window.y, window.width, window.headerHeight);
 			if (window.isHovered) {
 				return;
 			}
@@ -60,7 +68,7 @@ public class Desk extends GameObject {
     }
 
     @Override
-    public void render(Graphics g) {
+    public void render(Graphics2D g) {
 		// Draw desk
 		g.setColor(GameColor.DGRAY);
 		g.drawRect(this.x, this.y, this.width, this.height);
