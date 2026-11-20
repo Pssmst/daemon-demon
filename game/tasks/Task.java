@@ -1,8 +1,10 @@
 package game.tasks;
 
 import game.GameObject;
+import game.OS;
 import game.Process;
 import game.Stack;
+import game.Window;
 import java.awt.Graphics2D;
 
 public abstract class Task extends GameObject {
@@ -25,6 +27,7 @@ public abstract class Task extends GameObject {
 	public boolean isActive;
 	public Stack parentStack;
 	public double completion;
+	public Window window;
 
 	public Task(String name, String description) {
 		this.name = name;
@@ -35,6 +38,7 @@ public abstract class Task extends GameObject {
 	public void init() {
 		System.out.println("Starting task: " + this.name);
 		this.isActive = true;
+		this.window = OS.desk.newTaskWindow(this);
 	}
 	
 	@Override public abstract void update();
@@ -43,6 +47,16 @@ public abstract class Task extends GameObject {
 	public void end() {
 		System.out.println("Ending task: " + this.name);
 		this.isActive = false;
+
+		// Delete window from windows
+		int index;
+		Window window;
+		for (index = 0; index < OS.desk.windows.size(); index++) {
+			window = OS.desk.windows.get(index);
+			if (window == this.window) {
+				OS.desk.windows.remove(index);
+			}
+		}
 	}
 }
 

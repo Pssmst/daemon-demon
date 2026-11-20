@@ -42,11 +42,12 @@ public class Desk extends GameObject {
 		OS.setDelayUntilNextProcessRequest();
 	}
 
-	public void newTaskWindow(Task task) {
-		Window window = new Window();
+	public Window newTaskWindow(Task task) {
+		Window window = new Window(task.parentStack.parentProcess.type + " > " + task.name, task.description, OS.desk.width-1, OS.desk.height/2);
 		window.setWindowTheme(0);
-		//window.
+		window.y = Game.gameDim.height / 2 - 9;
 		this.windows.add(window);
+		return window;
 	}
 
     @Override
@@ -59,7 +60,6 @@ public class Desk extends GameObject {
 		Window window;
 		for (index = this.windows.size()-1; index >= 0; index--) {
 			window = this.windows.get(index);
-			// Mouse collision
 			window.isHovered = OS.mouseCollides(window.x, window.y, window.width, window.headerHeight);
 			if (window.isHovered) {
 				return;

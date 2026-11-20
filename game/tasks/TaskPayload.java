@@ -30,8 +30,9 @@ public class TaskPayload extends Task {
 		// AI-written placeholder. Will make good later
 		StringBuilder sb = new StringBuilder();
 		boolean capitalizeNext = true;
+		int index;
 
-		for (int i = 0; i < wordCount; i++) {
+		for (index = 0; index < wordCount; index++) {
 			String word = WORD_BANK[Rand.randInt(0, WORD_BANK.length - 1)];
 			if (capitalizeNext) {
 				word = Character.toUpperCase(word.charAt(0)) + word.substring(1);
@@ -41,8 +42,8 @@ public class TaskPayload extends Task {
 				word = acronyms[Rand.randInt(0, acronyms.length - 1)];
 			}
 			sb.append(word);
-			if (i == wordCount - 1) { sb.append(".");
-			} else if (i > 1 && i < wordCount - 2 && Rand.randInt(0, 4) == 0) {
+			if (index == wordCount - 1) { sb.append(".");
+			} else if (index > 1 && index < wordCount - 2 && Rand.randInt(0, 4) == 0) {
 				sb.append(". ");
 				capitalizeNext = true;
 			} else { sb.append(" "); }
@@ -74,12 +75,13 @@ public class TaskPayload extends Task {
 
 		int correctCount = 0;
 		int limit = Math.min(this.typedString.length(), this.payloadString.length());
-		for (int i = 0; i < limit; i++) {
-			if (this.typedString.charAt(i) == this.payloadString.charAt(i)) {
+		int index;
+		for (index = 0; index < limit; index++) {
+			if (this.typedString.charAt(index) == this.payloadString.charAt(index)) {
 				correctCount++;
 			}
 		}
-		this.completion = (double) correctCount / this.payloadString.length();
+		this.completion = (double)correctCount / this.payloadString.length();
 
 		if (this.typedString.equals(this.payloadString)) {
 			this.end();
@@ -88,35 +90,36 @@ public class TaskPayload extends Task {
 
 	@Override
 	public void render(Graphics2D g) {
-		int startX = 200;
-		int y = 40;
+		int y = this.window.y + this.window.headerHeight + this.window.contentPadding + Text.getHeight()*2;
+		int x = this.window.x + this.window.contentPadding + 2;
 		int charWidth = Text.getWidth();
-		char c;
+		char ch;
 		Color color;
 
 		int typedLen = this.typedString.length();
-		int totalLen = Math.max(this.payloadString.length(), typedLen); // overtyping runs past the end
+		int totalLen = Math.max(this.payloadString.length(), typedLen);
+		char typed;
+		boolean isMatch;
 
-		for (int i = 0; i < totalLen; i++) {
-			if (i < typedLen) {
-				// Typed character takes this slot
-				char typed = this.typedString.charAt(i);
-				boolean isMatch = i < this.payloadString.length() && typed == this.payloadString.charAt(i);
-				c = (!isMatch && typed == ' ') ? '▁' : typed; // a wrong space would be invisible, so mark it
-				color = isMatch ? GameColor.WHITE : GameColor.RED;
+		int index;
+		for (index = 0; index < totalLen; index++) {
+			if (index < typedLen) {
+				typed = this.typedString.charAt(index);
+				isMatch = index < this.payloadString.length() && typed == this.payloadString.charAt(index);
+				ch = (!isMatch && typed == ' ') ? '▁' : typed;
+				color = isMatch ? GameColor.GREEN : GameColor.RED;
 			} else {
-				// Not typed yet: show the payload's own character
-				c = this.payloadString.charAt(i);
+				ch = this.payloadString.charAt(index);
 				color = GameColor.DGRAY;
 			}
 
-			Text.drawText(g, String.valueOf(c), startX + i * charWidth, y, color, GameColor.BLACK);
+			Text.drawText(g, String.valueOf(ch), x + index * charWidth, y, color, GameColor.BLACK);
 		}
 
 		// Blinking cursor: an underline beneath the next character
 		if ((Time.elapsed / 500L) % 2 == 0) {
 			g.setColor(GameColor.WHITE);
-			g.fillRect(startX + typedLen * charWidth, y + Text.getHeight() - 1, charWidth - 1, 1);
+			g.fillRect(x + typedLen * charWidth, y + Text.getHeight() - 1, charWidth - 1, 1);
 		}
 	}
 

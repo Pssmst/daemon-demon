@@ -209,7 +209,7 @@ public class OS extends Game {
 						}
 					}
 					// If stack clicked in CPU, begin task
-					if (stack.isInCPU) {
+					if (stack.isInCPU && !stack.task.isActive) {
 						OS.activeTask = stack.task;
 						OS.activeTask.init();
 					}

@@ -28,23 +28,6 @@ public class Window extends GameObject {
 	public Color colorContentBg;
 	public Color colorContentText;
 
-	public void setWindowTheme(int theme) {
-		if (theme == 0) {
-			this.colorBorder = GameColor.WHITE;
-			this.colorHeaderBg = GameColor.BLACK;
-			this.colorHeaderText = GameColor.WHITE;
-			this.colorContentBg = GameColor.BLACK;
-			this.colorContentText = GameColor.WHITE;
-		}
-		else if (theme == 1) {
-			this.colorBorder = GameColor.WINDOW_BORDER;
-			this.colorHeaderBg = GameColor.WINDOW_HEADER_BG;
-			this.colorHeaderText = GameColor.WINDOW_HEADER_TEXT;
-			this.colorContentBg = GameColor.WINDOW_CONTENT_BG;
-			this.colorContentText = GameColor.WINDOW_CONTENT_TEXT;
-		}
-	}
-
 	public Window() {
 		this.title = "Window";
 		this.content = "Hello, World!";
@@ -89,6 +72,25 @@ public class Window extends GameObject {
 		// Randomly place window somewhere on the right
 		this.x = Rand.randInt(OS.desk.x, (OS.desk.x + OS.desk.width) - this.width);
 		this.y = Rand.randInt(Text.getHeight(), Math.max(Text.getHeight(), Game.gameDim.height - (this.headerHeight + this.contentHeight - 1)));
+
+		this.setWindowTheme(1);
+	}
+
+	public void setWindowTheme(int theme) {
+		if (theme == 0) {
+			this.colorBorder = GameColor.WHITE;
+			this.colorHeaderBg = GameColor.BLACK;
+			this.colorHeaderText = GameColor.WHITE;
+			this.colorContentBg = GameColor.BLACK;
+			this.colorContentText = GameColor.WHITE;
+		}
+		else if (theme == 1) {
+			this.colorBorder = GameColor.WINDOW_BORDER;
+			this.colorHeaderBg = GameColor.WINDOW_HEADER_BG;
+			this.colorHeaderText = GameColor.WINDOW_HEADER_TEXT;
+			this.colorContentBg = GameColor.WINDOW_CONTENT_BG;
+			this.colorContentText = GameColor.WINDOW_CONTENT_TEXT;
+		}
 	}
 
 	public void assignParentProcess(Process parentProcess) {

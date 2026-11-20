@@ -12,8 +12,8 @@ public class RAMTray extends GameObject {
 	
 	public RAMTray(int x, int y) {
 		super(x,y);
-		this.gridWidth = 2;
-		this.gridHeight = 2;
+		this.gridWidth = 4;
+		this.gridHeight = 4;
 		setSegmentSize();
 		init();
 	}

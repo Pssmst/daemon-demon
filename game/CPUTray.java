@@ -51,7 +51,6 @@ public class CPUTray extends GameObject {
 			for (stackIndex = 0; stackIndex < Core.numLogicalProcessors; stackIndex++) {
 				stack = this.cores[index].stacks[stackIndex];
 				if (stack != null) {
-					// Mouse collision
 					stack.isHoveredCPU = OS.mouseCollides(stackX, stackY, this.coreStackSize, this.coreStackSize);
 					
 					// Delete on completion

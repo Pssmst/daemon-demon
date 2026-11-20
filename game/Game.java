@@ -64,10 +64,12 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 		this.addMouseWheelListener(this);
 		this.addKeyListener(this);
 
-		// Window
+		// Panel & Window setup
 		this.setPreferredSize(Game.windowDim);
 		this.setBackground(GameColor.BLACK);
 		this.setFocusable(true);
+		
+		this.window.getContentPane().setBackground(GameColor.BLACK);
 		this.window.add(this);
 
 		if (!Game.isFullscreen) {
@@ -79,8 +81,8 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 		this.setCursor(Toolkit.getDefaultToolkit().createCustomCursor(blank, new Point(0, 0), "blank"));
 
 		this.window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-		this.window.setResizable(false);
 		this.window.pack();
+		this.window.setResizable(false);
 		this.window.setLocationRelativeTo(null);
 	}
 	
@@ -91,10 +93,10 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 
 	// Screen pixels -> internal (game) pixels
 	public int toGameX(int screenX) {
-		return (int) Math.floor((screenX - this.drawX) * (double) Game.gameDim.width / this.drawW);
+		return (int)Math.floor((screenX - this.drawX) * (double)Game.gameDim.width / this.drawW);
 	}
 	public int toGameY(int screenY) {
-		return (int) Math.floor((screenY - this.drawY) * (double) Game.gameDim.height / this.drawH);
+		return (int)Math.floor((screenY - this.drawY) * (double)Game.gameDim.height / this.drawH);
 	}
 
 	// Current mouse position in game pixels (call from update())
@@ -120,13 +122,15 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 		graphics.dispose();
 
 		// Fit the canvas inside the panel, centered
-		double s = Math.min((double) getWidth() / Game.gameDim.width, (double) getHeight() / Game.gameDim.height);
-		this.drawW = (int) (Game.gameDim.width * s);
-		this.drawH = (int) (Game.gameDim.height * s);
+		double s = Math.min((double)getWidth() / Game.gameDim.width, (double)getHeight() / Game.gameDim.height);
+		this.drawW = (int)(Game.gameDim.width * s);
+		this.drawH = (int)(Game.gameDim.height * s);
 		this.drawX = (getWidth() - this.drawW) / 2;
 		this.drawY = (getHeight() - this.drawH) / 2;
 
-		g.drawImage(this.canvas, this.drawX, this.drawY, this.drawW, this.drawH, null);
+		Graphics2D g2d = (Graphics2D) g;
+		g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+		g2d.drawImage(this.canvas, this.drawX, this.drawY, this.drawW, this.drawH, null);
 		Toolkit.getDefaultToolkit().sync();
 	}
 
@@ -150,7 +154,7 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	}
 
 	// Keys
-    @Override public abstract void keyPressed(KeyEvent e);
+	@Override public abstract void keyPressed(KeyEvent e);
 	@Override public abstract void keyReleased(KeyEvent e);
 	@Override public abstract void keyTyped(KeyEvent e);
 
