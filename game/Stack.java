@@ -3,6 +3,9 @@ package game;
 import game.tasks.Task;
 
 public class Stack extends Segment {
+	public LogicalProcessor parentLogicalProcessor;
+	public int cpuX;
+	public int cpuY;
 	public int tid;
 	public boolean isInCPU;
 

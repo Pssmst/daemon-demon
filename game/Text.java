@@ -4,9 +4,10 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.io.InputStream;
+import java.util.ArrayList;
 
 public class Text {
-	private static final String FONT_PATH = "/fonts/5x7.ttf";
+	private static final String FONT_PATH = "/assets/fonts/5x7.ttf";
 
 	// Width (including space on the right)
 	private static final int FONT_WIDTH = 5 + 1;
@@ -55,28 +56,78 @@ public class Text {
 
 	// Text origin is at top left
 	public static int drawText(Graphics2D g, String str, int x, int y) {
-		return drawText(g, str, x, y, g.getColor(), null);
+		return drawText(g, str, x, y, g.getColor(), null, Integer.MAX_VALUE);
+	}
+	public static int drawText(Graphics2D g, String str, int x, int y, int wrap) {
+		return drawText(g, str, x, y, g.getColor(), null, wrap);
 	}
 	public static int drawText(Graphics2D g, String str, int x, int y, Color color) {
-		return drawText(g, str, x, y, color, null);
+		return drawText(g, str, x, y, color, null, Integer.MAX_VALUE);
+	}
+	public static int drawText(Graphics2D g, String str, int x, int y, Color color, int wrap) {
+		return drawText(g, str, x, y, color, null, wrap);
 	}
 	public static int drawText(Graphics2D g, String str, int x, int y, Color color, Color bgColor) {
-		String[] lines = str.split("\n");
-		int index;
-		for (index = 0; index < lines.length; index++) {
-			drawLine(g, lines[index], x, y, color, bgColor);
+		return drawText(g, str, x, y, color, null, Integer.MAX_VALUE);
+	}
+	public static int drawText(Graphics2D g, String str, int x, int y, Color color, Color bgColor, int wrap) {
+		ArrayList<String> lines = wrapText(str, wrap);
+
+		for (int i = 0; i < lines.size(); i++) {
+			drawTextLine(g, lines.get(i), x, y, color, bgColor);
 			y += FONT_HEIGHT;
 		}
 		// Push next Y out to be reused if chaining drawText commands
 		return y;
 	}
 
-	private static void drawLine(Graphics2D g, String str, int x, int y, Color color, Color bgColor) {
-		if (bgColor != null) {
+	private static void drawTextLine(Graphics2D g, String str, int x, int y, Color color, Color bgColor) {
+		if (bgColor != null && !str.isEmpty()) {
 			g.setColor(bgColor);
-			g.fillRect(x, y, getWidth(str), FONT_HEIGHT);
+			g.fillRect(x, y, str.length() * FONT_WIDTH, FONT_HEIGHT);
 		}
 		g.setColor(color);
-		g.drawString(str, x, y + FONT_HEIGHT-1);
+		g.drawString(str, x, y + FONT_HEIGHT - 1);
+	}
+
+	private static ArrayList<String> wrapText(String text, int maxLen) {
+		int len = text.length();
+		int initialCap = (maxLen == Integer.MAX_VALUE) ? 4 : (len / maxLen) + 4;
+		ArrayList<String> lines = new ArrayList<>(initialCap);
+
+		int lineStart = 0;
+		int lastSpace = -1;
+
+		for (int i = 0; i < len; i++) {
+			char c = text.charAt(i);
+
+			if (c == '\n') {
+				lines.add(text.substring(lineStart, i));
+				lineStart = i + 1;
+				lastSpace = -1;
+				continue;
+			}
+
+			if (c == ' ') {
+				lastSpace = i;
+			}
+
+			if (i - lineStart >= maxLen) {
+				if (lastSpace > lineStart) {
+					lines.add(text.substring(lineStart, lastSpace));
+					lineStart = lastSpace + 1;
+				} else {
+					lines.add(text.substring(lineStart, i));
+					lineStart = i;
+				}
+				lastSpace = -1;
+			}
+		}
+
+		if (lineStart <= len) {
+			lines.add(text.substring(lineStart));
+		}
+
+		return lines;
 	}
 }

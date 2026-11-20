@@ -231,6 +231,8 @@ public class Process {
 		int tileY;
 		int index;
 		int innerSize = this.segmentSize - 1 - (segmentMargin + 1) * 2;
+		Color color;
+		Color dColor;
 
 		// Draw connecting lines
 		for (index = 0; index < this.segments.size(); index++) {
@@ -256,6 +258,13 @@ public class Process {
 		// Draw segment boxes
 		for (index = 0; index < this.segments.size(); index++) {
 			segment = this.segments.get(index);
+			if (segment.isHoveredRAM && (segment.isHeap || !((Stack)segment).isInCPU)) {
+				color = GameColor.whitenize(segment.parentProcess.color, Time.colorOscillator * .5);
+				dColor = GameColor.whitenize(segment.parentProcess.dColor, Time.colorOscillator * 0.25);
+			} else {
+				color = segment.parentProcess.color;
+				dColor = segment.parentProcess.dColor;
+			}
 
 			// Grid origin
 			tileX = x + this.segmentSize * segment.relativeX;
@@ -268,17 +277,17 @@ public class Process {
 			int decoOffset = (drawSegmentDeco ? -1 : 1);
 
 			if (drawSegmentDeco) {
-				g.setColor(segment.parentProcess.dColor);
+				g.setColor(dColor);
 				g.drawRect(tileX+1, tileY+1, innerSize, innerSize);
 			}
-			g.setColor(segment.parentProcess.color);
+			g.setColor(color);
 			g.drawRect(tileX, tileY, innerSize + decoOffset, innerSize + decoOffset);
 			
 			if (segment.isHeap) {
 				g.setColor(GameColor.BLACK);
 				g.fillRect(tileX+1, tileY+1, innerSize-1 + decoOffset, innerSize-1 + decoOffset);
 				
-				g.setColor(segment.parentProcess.color);
+				g.setColor(color);
 				g.fillRect(
 					tileX + this.segmentPadding + 1,
 					tileY + this.segmentPadding + 1,
@@ -288,15 +297,15 @@ public class Process {
 			}
 			else {
 				if (drawSegmentOutline) {
-					g.setColor(segment.parentProcess.dColor);
+					g.setColor(dColor);
 					g.fillRect(tileX+1, tileY+1, innerSize-1 + decoOffset, innerSize-1 + decoOffset);
-					g.setColor(segment.parentProcess.color);
+					g.setColor(color);
 					g.fillRect(tileX+1, tileY+1, (int)Math.ceil(((Stack)segment).task.completion * (innerSize-2 + decoOffset)), innerSize - 1 + decoOffset);
 				}
 				else {
-					g.setColor(segment.parentProcess.dColor);
+					g.setColor(dColor);
 					g.fillRect(tileX, tileY, innerSize+1 + decoOffset, innerSize+1 + decoOffset);
-					g.setColor(segment.parentProcess.color);
+					g.setColor(color);
 					g.fillRect(tileX, tileY, (int)Math.ceil(((Stack)segment).task.completion * (innerSize + 1 + decoOffset)), innerSize + 1 + decoOffset);
 				}
 			}

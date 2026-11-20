@@ -4,7 +4,7 @@ public class Segment {
 	public Process parentProcess;
 	public boolean isHeap;
 	public boolean isHoveredRAM;
-	public boolean isHoveredCPU;
+	public boolean drawOutline;
 
 	public int relativeX;
 	public int relativeY;
@@ -14,10 +14,8 @@ public class Segment {
 	public Segment(Process parentProcess, boolean isHeap, int relativeX, int relativeY) {
 		this.parentProcess = parentProcess;
 		this.isHeap = isHeap;
+		this.isHoveredRAM = false;
 		this.relativeX = relativeX;
 		this.relativeY = relativeY;
-		
-		this.isHoveredRAM = false;
-		this.isHoveredCPU = false;
 	}
 }

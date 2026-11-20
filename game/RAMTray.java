@@ -44,7 +44,8 @@ public class RAMTray extends GameObject {
 				if (segment != null) {
 					tileX = this.x + this.segmentSize * col;
 					tileY = this.y + this.segmentSize * row;
-					segment.isHoveredRAM = OS.mouseCollides(tileX, tileY, this.segmentSize, this.segmentSize);
+					segment.isHoveredRAM = (OS.stackAtCursor == null && Time.trackHover(segment.isHoveredRAM, OS.mouseCollides(tileX, tileY, this.segmentSize, this.segmentSize)));
+					segment.drawOutline = (segment.isHoveredRAM || (!segment.isHeap && ((Stack)segment).isInCPU) && ((Stack)segment).parentLogicalProcessor.isHovered && OS.stackAtCursor == null);
 				}
 			}
 		}
@@ -58,7 +59,6 @@ public class RAMTray extends GameObject {
 		Segment segment;
 		int x;
 		int y;
-		String processInfoStr;
 
 		// Draw grid
 		for (row = 0; row < this.grid.length; row++) {
@@ -80,7 +80,7 @@ public class RAMTray extends GameObject {
 				x = this.x + this.segmentSize * segment.ramX;
 				y = this.y + this.segmentSize * segment.ramY;
 				if (segment.isHeap) {
-					segment.parentProcess.render(g, x, y);
+					process.render(g, x, y);
 				}
 			}
 		}
@@ -89,13 +89,11 @@ public class RAMTray extends GameObject {
 		for (row = 0; row < this.grid.length; row++) {
 			for (col = 0; col < this.grid[0].length; col++) {
 				segment = this.grid[row][col];
-				if (segment == null || !(segment.isHoveredRAM || segment.isHoveredCPU)) continue;
+				if (segment == null || !segment.drawOutline) continue;
 
 				if (segment.isHeap) {
 					g.setColor(GameColor.WHITE);
 					drawProcessOutline(g, segment.parentProcess, 2);
-					
-					processInfoStr = "HEAP\n" + segment.parentProcess.toString1();
 				}
 				else {
 					g.setColor(GameColor.GRAY);
@@ -105,13 +103,7 @@ public class RAMTray extends GameObject {
 					g.setColor(GameColor.WHITE);
 					g.drawRect(this.x + this.segmentSize * col, this.y + this.segmentSize * row, this.segmentSize, this.segmentSize);
 					g.drawRect(this.x + this.segmentSize * col - 1, this.y + this.segmentSize * row - 1, this.segmentSize + 2, this.segmentSize + 2);
-
-					processInfoStr = String.format("STACK (%s)\n%s\nTID: %s", ((Stack)segment).task.name.toUpperCase(), segment.parentProcess.toString1(), ((Stack)segment).tid);
 				}
-
-				// Draw processInfo
-				int strHeight = Text.drawText(g, processInfoStr, this.x + this.width + 4, this.y, segment.parentProcess.color);
-				Text.drawText(g, segment.parentProcess.toString2(), this.x + this.width + 4, strHeight, segment.parentProcess.dColor);
 			}
 		}
 	}

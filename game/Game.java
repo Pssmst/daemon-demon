@@ -1,5 +1,6 @@
 package game;
 
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -66,10 +67,10 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 
 		// Panel & Window setup
 		this.setPreferredSize(Game.windowDim);
-		this.setBackground(GameColor.BLACK);
+		this.setBackground(Color.BLACK);
 		this.setFocusable(true);
 		
-		this.window.getContentPane().setBackground(GameColor.BLACK);
+		this.window.getContentPane().setBackground(Color.BLACK);
 		this.window.add(this);
 
 		if (!Game.isFullscreen) {
@@ -110,7 +111,8 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	// Override graphics methods
 	@Override
 	public void paintComponent(Graphics g) {
-		super.paintComponent(g);
+		g.setColor(GameColor.BLACK);
+		g.fillRect(0, 0, getWidth(), getHeight());
 
 		Graphics2D graphics = this.canvas.createGraphics();
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);

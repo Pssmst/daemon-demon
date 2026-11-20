@@ -11,12 +11,12 @@ public abstract class Task extends GameObject {
 	public static Task[] create(String processType) {
 		if (processType.equals(Process.types[0])) {
 			return new Task[] {
-				new TaskPayload("Echo the text into output"),
+				new TaskPayload("Echo text into output"),
 			};
 		} else if (processType.equals(Process.types[1])) {
 			return new Task[] {
-				new TaskPayload("Request"),
-				new TaskPayload("Recieve")
+				new TaskPayload("Send payload to server"),
+				new TaskPayload("Recieve message from server")
 			};
 		}
 		throw new IllegalArgumentException("Unknown process type: " + processType);

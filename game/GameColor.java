@@ -14,10 +14,6 @@ public class GameColor {
 
 	public static Color BLACK, DRED, DGREEN, DYELLOW, DBLUE, DMAGENTA, DCYAN, GRAY,
 						DGRAY, RED,  GREEN,  YELLOW,  BLUE,  MAGENTA,  CYAN,  WHITE;
-	
-	public static Color transparentize(Color color, int alpha) {
-		return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
-	}
 
 	public static Theme[] THEMES = new Theme[] {
 		new Theme("DOS", 
@@ -51,22 +47,59 @@ public class GameColor {
 	public static void setTheme(Theme theme) {
 		GameColor.currentThemeName = theme.name;
 
-		BLACK = theme.BLACK;
-		DRED = theme.DRED;
-		DGREEN = theme.DGREEN;
-		DYELLOW = theme.DYELLOW;
-		DBLUE = theme.DBLUE;
-		DMAGENTA = theme.DMAGENTA;
-		DCYAN = theme.DCYAN;
-		GRAY = theme.GRAY;
+		GameColor.BLACK = theme.BLACK;
+		GameColor.DRED = theme.DRED;
+		GameColor.DGREEN = theme.DGREEN;
+		GameColor.DYELLOW = theme.DYELLOW;
+		GameColor.DBLUE = theme.DBLUE;
+		GameColor.DMAGENTA = theme.DMAGENTA;
+		GameColor.DCYAN = theme.DCYAN;
+		GameColor.GRAY = theme.GRAY;
 		
-		DGRAY = theme.DGRAY;
-		RED = theme.RED;
-		GREEN = theme.GREEN;
-		YELLOW = theme.YELLOW;
-		BLUE = theme.BLUE;
-		MAGENTA = theme.MAGENTA;
-		CYAN = theme.CYAN;
-		WHITE = theme.WHITE;
+		GameColor.DGRAY = theme.DGRAY;
+		GameColor.RED = theme.RED;
+		GameColor.GREEN = theme.GREEN;
+		GameColor.YELLOW = theme.YELLOW;
+		GameColor.BLUE = theme.BLUE;
+		GameColor.MAGENTA = theme.MAGENTA;
+		GameColor.CYAN = theme.CYAN;
+		GameColor.WHITE = theme.WHITE;
+	}
+
+	public static Color[] currentPalette() {
+		return new Color[] {
+			GameColor.BLACK, GameColor.DRED, GameColor.DGREEN, GameColor.DYELLOW,
+			GameColor.DBLUE, GameColor.DMAGENTA, GameColor.DCYAN, GameColor.GRAY,
+			GameColor.DGRAY, GameColor.RED, GameColor.GREEN, GameColor.YELLOW,
+			GameColor.BLUE, GameColor.MAGENTA, GameColor.CYAN, GameColor.WHITE
+		};
+	}
+
+	public static Color transparentize(Color color, double percent) {
+		percent = OS.clampDouble(0.0, percent, 1.0);
+		return new Color(
+			color.getRed(),
+			color.getGreen(),
+			color.getBlue(),
+			(int)(percent * 255)
+		);
+	}
+
+	public static Color whitenize(Color color, double percent) {
+		percent = OS.clampDouble(0.0, percent, 1.0);
+		return new Color(
+			(int)(color.getRed() + (GameColor.WHITE.getRed() - color.getRed()) * percent),
+			(int)(color.getGreen() + (GameColor.WHITE.getGreen() - color.getGreen()) * percent),
+			(int)(color.getBlue() + (GameColor.WHITE.getBlue() - color.getBlue()) * percent)
+		);
+	}
+
+	public static Color blackenize(Color color, double percent) {
+		percent = OS.clampDouble(0.0, percent, 1.0);
+		return new Color(
+			(int)(color.getRed() * (1.0 - percent)),
+			(int)(color.getGreen() * (1.0 - percent)),
+			(int)(color.getBlue() * (1.0 - percent))
+		);
 	}
 }
