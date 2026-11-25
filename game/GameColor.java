@@ -6,6 +6,8 @@ public class GameColor {
 	public static int themeIndex = 0;
 	public static String currentThemeName;
 
+	public static Color TRANSPARENT = new Color(0,0,0,0);
+
 	public static Color WINDOW_BORDER = new Color(95, 152, 255);
 	public static Color WINDOW_HEADER_BG = new Color(6, 74, 217);
 	public static Color WINDOW_HEADER_TEXT = new Color(255,255,255);

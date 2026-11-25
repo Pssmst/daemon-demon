@@ -16,11 +16,12 @@ public class Core extends GameObject {
 		init();
 	}
 	public void init() {
+		int index;
 		int logicalProcessorSize = Core.size - Core.padding * 2;
 		int logicalProcessorY;
 		this.logicalProcessors = new LogicalProcessor[Core.numLogicalProcessors];
 		
-		for (int index = 0; index < this.logicalProcessors.length; index++) {
+		for (index = 0; index < this.logicalProcessors.length; index++) {
 			logicalProcessorY = this.y + Core.padding + index * (logicalProcessorSize + Core.padding);
 			this.logicalProcessors[index] = new LogicalProcessor(this.x + Core.padding, logicalProcessorY, logicalProcessorSize, index);
 			this.logicalProcessors[index].parentCore = this;

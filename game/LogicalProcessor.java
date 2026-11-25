@@ -7,7 +7,6 @@ public class LogicalProcessor extends GameObject {
 	public Core parentCore;
 	public Stack childStack;
 	public int id;
-	public boolean isHovered;
 	
 	public static int padding = 3;
 	public static int barHeight = 6;

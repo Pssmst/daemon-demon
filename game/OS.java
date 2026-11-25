@@ -1,6 +1,5 @@
 package game;
 
-import game.tasks.Task;
 import game.tasks.TaskPayload;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
@@ -18,28 +17,28 @@ public class OS extends Game {
 	public static final QuadCurve2D.Float curve = new QuadCurve2D.Float();
 
 	// Cursor (These are polygon coordinates)
-	private static final int[] CURSOR_OUTER_X = { 0, 10, 5, 4, 0 };
-	private static final int[] CURSOR_OUTER_Y = { -1, 9, 9, 8, 12 };
-	private static final int[] CURSOR_INNER_X = { 1, 8, 5, 4, 1 };
-	private static final int[] CURSOR_INNER_Y = { 1, 8, 8, 7, 10 };
+	public static int cursorMode;
+	private final int[][] POLY_CURSOR = { {0,10,5,4,0}, {-1,9,9,8,12}, {1,8,5,4,1}, {1,8,8,7,10} };
+	private final int[][] POLY_MOVE = { {-1,2,2,7,7,2,2,-1,-1,-6,-6,-1}, {-6,-6,-1,-1,2,2,7,7,2,2,-1,-1}, {0,1,1,6,6,1,1,0,0,-5,-5,0}, {-5,-5,0,0,1,1,6,6,1,1,0,0} };
 
 	// Input
 	public static int mouseX;
 	public static int mouseY;
 	public boolean shouldDrawCursor;
-	public static boolean isTypingPayload;
 
 	// Game
 	public static int day;
 	public static int points;
-	public static int lastValidId;
 	public static int id;
+	public static int lastValidId;
+	public static int crashes;
 	public static double delayUntilNextProcessRequest;
+
+	public static Window activeWindow;
 
 	public static ArrayList<Process> processes;
 	public static Process processAtCursor;
 	public static Stack stackAtCursor;
-	public static Task activeTask;
 
 	public static RAMTray ramTray;
 	public static CPUTray cpuTray;
@@ -51,6 +50,7 @@ public class OS extends Game {
 		OS.points = 0;
 		OS.id = 400;
 		OS.lastValidId = 400;
+		OS.crashes = 0;
 
 		OS.processes = new ArrayList<>();
 		OS.ramTray = new RAMTray(OS.padding, Text.getHeight()+1 + OS.padding);
@@ -72,7 +72,7 @@ public class OS extends Game {
 	}
 
 	public static void setDelayUntilNextProcessRequest() {
-		OS.delayUntilNextProcessRequest = Rand.randDouble(2,2);
+		OS.delayUntilNextProcessRequest = Rand.randDouble(10,15);
 	}
 
 	public static void changeTheme(int step) {
@@ -96,6 +96,7 @@ public class OS extends Game {
 
 	@Override
 	public void update() {
+		OS.cursorMode = 0;
 		Time.update();
 
 		OS.mouseX = getMouseX();
@@ -103,7 +104,7 @@ public class OS extends Game {
 
 		// Tick down timer to generate new process request
 		OS.delayUntilNextProcessRequest -= Time.dt();
-		if (OS.delayUntilNextProcessRequest <= 0 && OS.desk.requestedProcesses.isEmpty()) {
+		if (OS.delayUntilNextProcessRequest <= 0) {
 			OS.setDelayUntilNextProcessRequest();
 			OS.desk.newProcessRequest();
 		}
@@ -118,10 +119,6 @@ public class OS extends Game {
 		OS.ramTray.update();
 		OS.cpuTray.update();
 		OS.desk.update();
-
-		if (OS.activeTask != null && OS.activeTask.isActive) {
-			OS.activeTask.update();
-		}
 	}
 
 	@Override
@@ -132,11 +129,6 @@ public class OS extends Game {
 		OS.ramTray.render(g);
 		OS.cpuTray.render(g);
 		OS.desk.render(g);
-
-		// Draw active task
-		if (OS.activeTask != null && OS.activeTask.isActive) {
-			OS.activeTask.render(g);
-		}
 
 		// Draw process at cursor
 		if (OS.processAtCursor != null) {
@@ -174,8 +166,8 @@ public class OS extends Game {
 		g.setColor(GameColor.WHITE);
 		g.drawLine(0, Text.getHeight(), Game.gameDim.width, Text.getHeight());
 		Text.drawText(g, String.format(
-			"Day %d │ %.2fs │ %d₿ │ %s",
-			OS.day, Time.elapsed / 1000.0, OS.points, GameColor.currentThemeName
+			"Day %d │ %.2fs │ %d₿ │ %s │ %s☼",
+			OS.day, Time.elapsed / 1000.0, OS.points, GameColor.currentThemeName, OS.crashes
 		), 0, 0);
 
 		// Draw process info
@@ -201,14 +193,24 @@ public class OS extends Game {
 			}
 		}
 
-
 		// Draw cursor
 		if (this.shouldDrawCursor) {
 			g.translate(OS.mouseX, OS.mouseY);
-			g.setColor(GameColor.WHITE);
-			g.fillPolygon(CURSOR_OUTER_X, CURSOR_OUTER_Y, 5);
-			g.setColor(GameColor.BLACK);
-			g.fillPolygon(CURSOR_INNER_X, CURSOR_INNER_Y, 5);
+
+			switch (OS.cursorMode) {
+				case 0:
+					g.setColor(GameColor.WHITE);
+					g.fillPolygon(this.POLY_CURSOR[0], this.POLY_CURSOR[1], 5);
+					g.setColor(GameColor.BLACK);
+					g.fillPolygon(this.POLY_CURSOR[2], this.POLY_CURSOR[3], 5);
+					break;
+				case 1:
+					g.setColor(GameColor.WHITE);
+					g.fillPolygon(POLY_MOVE[0], POLY_MOVE[1], POLY_MOVE[0].length);
+					g.setColor(GameColor.BLACK);
+					g.fillPolygon(POLY_MOVE[2], POLY_MOVE[3], POLY_MOVE[2].length);
+					break;
+			}
 			g.translate(-OS.mouseX, -OS.mouseY);
 		}
 	}
@@ -219,15 +221,22 @@ public class OS extends Game {
 		int index;
 		int mouseRamX;
 		int mouseRamY;
-
+		
 		// Left click
 		if (e.getButton() == MouseEvent.BUTTON1) {
 
-			// Do window dragging
-			for (Window window : OS.desk.windows) {
-				if (window.isHovered) {
-					window.drag(OS.mouseX, OS.mouseY);
+			Window clicked = null;
+			for (index = OS.desk.windows.size() - 1; index >= 0; index--) {
+				if (OS.desk.windows.get(index).isHovered) {
+					clicked = OS.desk.windows.get(index);
 					break;
+				}
+			}
+			OS.setActiveWindow(clicked);
+			if (clicked != null) {
+				clicked.bringToFront();
+				if (clicked.isHeaderHovered) {
+					clicked.drag(OS.mouseX, OS.mouseY);
 				}
 			}
 
@@ -266,15 +275,19 @@ public class OS extends Game {
 			if (OS.processAtCursor == null && OS.stackAtCursor == null) {
 				for (windowIndex = 0; windowIndex < OS.desk.windows.size(); windowIndex++) {
 					window = OS.desk.windows.get(windowIndex);
-					if (window.isHovered && window.parentProcess != null) {
-						if (OS.desk.requestedProcesses.remove(window.parentProcess)) {
-							OS.processAtCursor = window.parentProcess;
+					if (window.isHovered && window.childProcess != null) {
+						if (OS.desk.requestedProcesses.remove(window.childProcess)) {
+							OS.processAtCursor = window.childProcess;
 							OS.processAtCursor.initialClickX = OS.mouseX;
-							OS.desk.windows.remove(windowIndex);
+							window.destroy();
 						}
 					}
 				}
 			}
+		}
+		// Forward the click to the task at cursor
+		if (OS.activeWindow != null && OS.activeWindow.childTask != null && OS.activeWindow.isHovered && !OS.activeWindow.isHeaderHovered) {
+			OS.activeWindow.childTask.mousePressed(e);
 		}
 	}
 
@@ -290,6 +303,11 @@ public class OS extends Game {
 			// Stop window dragging
 			for (Window window : OS.desk.windows) {
 				window.isDragging = false;
+			}
+
+			// Release mouse in task
+			if (OS.activeWindow != null && OS.activeWindow.childTask != null) {
+				OS.activeWindow.childTask.mouseReleased(e);
 			}
 
 			// Place stack into logical processor
@@ -310,8 +328,7 @@ public class OS extends Game {
 				for (index = 0; index < core.logicalProcessors.length; index++) {
 					stack = (Stack)core.logicalProcessors[index].childStack;
 					if (stack != null && stack.parentLogicalProcessor.isHovered && !stack.task.isActive) {
-						OS.activeTask = stack.task;
-						OS.activeTask.init();
+						stack.task.init();
 					}
 				}
 			}
@@ -338,8 +355,12 @@ public class OS extends Game {
 		if (OS.processAtCursor != null) {
 			if (notches < 0) {
 				OS.processAtCursor.rotate(true);
-			} else if (notches > 0) {
+			}
+			else if (notches > 0) {
 				OS.processAtCursor.rotate(false);
+			}
+			else if (OS.activeWindow != null && OS.activeWindow.childTask != null && OS.activeWindow.isHovered) {
+				OS.activeWindow.childTask.mouseWheelMoved(e);
 			}
 		}
 	}
@@ -351,13 +372,11 @@ public class OS extends Game {
 			System.exit(0);
 		}
 
-		// For typing payload
-		if (OS.isTypingPayload) {
-			if (OS.activeTask.isActive && OS.activeTask.name.equals("payload")) {
-				((TaskPayload)OS.activeTask).registerKeyEvent(e);
-			}
+		// If in task
+		if (OS.activeWindow != null && OS.activeWindow.childTask != null) {
+			OS.activeWindow.childTask.keyPressed(e);
 		}
-		// For not typing payload
+		// If not in task
 		else {
 			if (e.getKeyCode() == KeyEvent.VK_Q) {
 				OS.ramTray.maxSize--;
@@ -386,7 +405,12 @@ public class OS extends Game {
 			}
 		}
 	}
-	@Override public void keyReleased(KeyEvent e) {}
+	@Override
+	public void keyReleased(KeyEvent e) {
+		if (OS.activeWindow != null && OS.activeWindow.childTask != null) {
+			OS.activeWindow.childTask.keyReleased(e);
+		}
+	}
 	@Override public void keyTyped(KeyEvent e) {}
 
 	public static boolean mouseCollides(int x, int y, int width, int height) {
@@ -402,6 +426,16 @@ public class OS extends Game {
 
 	public static String stringToByteString(String str) {
 		return HexFormat.ofDelimiter(" ").withUpperCase().formatHex(str.getBytes(StandardCharsets.UTF_8));
+	}
+
+	public static void setActiveWindow(Window activeWindow) {
+		for (Window window : OS.desk.windows) {
+			window.isActive = false;
+		}
+		OS.activeWindow = activeWindow;
+		if (activeWindow != null) {
+			activeWindow.isActive = true;
+		}
 	}
 
 	public static void main(String[] args) {

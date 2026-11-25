@@ -67,8 +67,8 @@ public class Desk extends GameObject {
 	// Crop image to fill
 	private static BufferedImage scaleToCover(BufferedImage src, int width, int height) {
 		double scale = Math.max((double) width / src.getWidth(), (double) height / src.getHeight());
-		int scaledW = (int) Math.ceil(src.getWidth() * scale);
-		int scaledH = (int) Math.ceil(src.getHeight() * scale);
+		int scaledW = (int)Math.ceil(src.getWidth() * scale);
+		int scaledH = (int)Math.ceil(src.getHeight() * scale);
 
 		BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
 		Graphics2D g = out.createGraphics();
@@ -83,43 +83,52 @@ public class Desk extends GameObject {
 		this.requestedProcesses.add(process);
 
 		Window window = new Window("New Process Request", process.toString());
-		window.assignParentProcess(process);
+		window.assignChildProcess(process);
+		window.expires = true;
 		this.windows.add(window);
-
-		OS.setDelayUntilNextProcessRequest();
 	}
 
 	public Window newTaskWindow(Task task) {
-		Window window = new Window(task.parentStack.parentProcess.type + " > " + task.name, task.description, OS.desk.width, OS.desk.height/2);
-
-		// Must be modified after initilization, bc other it'll crash the game (idk why)
+		Window window = new Window(task.parentStack.parentProcess.type + " > " + task.name, task.description);
+		
+		// Must be modified after initilization, otherwise it'll crash the game (idk why)
 		window.contentPadding = 8;
-		window.width++;
-		window.contentHeight++;
-
-		window.place(OS.desk.x, OS.desk.y + OS.desk.height / 2);
-		window.canBeDragged = false;
+		window.wrap = 32;
+		window.contentHeight = window.contentPadding * 2 + Text.getHeight(12);
+		window.width = window.contentPadding * 2 + Text.getWidth(window.wrap);
+		window.init(false);
 		window.personalTheme = 1;
 		window.applyWindowTheme();
-		window.y = Game.gameDim.height / 2 - 9;
-
+		window.childTask = task;
+		
 		this.windows.add(window);
+		OS.setActiveWindow(window);
 		return window;
 	}
 
     @Override
     public void update() {
-		int index;
-		for (Window window : this.windows) {
-			window.update();
-		}
-		// Iterate from top-down so top-level windows are highlighted first
 		Window window;
+		int index;
+		
+		// Iterate from top-down so top-level windows are highlighted first
+		boolean hasAssignedHoveredWindow = false;
 		for (index = this.windows.size()-1; index >= 0; index--) {
 			window = this.windows.get(index);
-			window.isHovered = OS.mouseCollides(window.x, window.y, window.width, window.height);
-			if (window.isHovered) {
-				return;
+			window.update();
+
+			if (hasAssignedHoveredWindow) {
+				window.isHovered = false;
+				window.isHeaderHovered = false;
+			} else {
+				window.isHeaderHovered = OS.mouseCollides(window.x, window.y, window.width, window.headerHeight);
+				window.isHovered = OS.mouseCollides(window.x, window.y, window.width, window.height);
+				if (window.isHovered) {
+					hasAssignedHoveredWindow = true;
+				}
+				if (window.isHeaderHovered || window.isDragging) {
+					OS.cursorMode = 1;
+				}
 			}
 		}
     }
@@ -143,8 +152,6 @@ public class Desk extends GameObject {
 				}
 			}
 		}
-
-		// Draw windows
 		for (Window window : this.windows) {
 			window.render(g);
 		}

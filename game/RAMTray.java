@@ -109,7 +109,8 @@ public class RAMTray extends GameObject {
 	}
 
 	public boolean tryPlaceProcess(Process process, int x, int y) {
-		for (int index = 0; index < process.segments.size(); index++) {
+		int index;
+		for (index = 0; index < process.segments.size(); index++) {
 			Segment segment = process.segments.get(index);
 			int ramX = x + segment.relativeX;
 			int ramY = y + segment.relativeY;
@@ -121,7 +122,7 @@ public class RAMTray extends GameObject {
 
 		process.setSizes(this.maxSize / Math.max(this.gridWidth, this.gridHeight));
 
-		for (int index = 0; index < process.segments.size(); index++) {
+		for (index = 0; index < process.segments.size(); index++) {
 			Segment segment = process.segments.get(index);
 			int ramX = x + segment.relativeX;
 			int ramY = y + segment.relativeY;

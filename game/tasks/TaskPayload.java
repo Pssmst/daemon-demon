@@ -10,14 +10,26 @@ import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 
 public class TaskPayload extends Task {
-	private static final String[] WORD_BANK = {
-		"system", "kernel", "memory", "buffer", "packet", "socket", "thread",
-		"daemon", "stream", "signal", "binary", "access", "module", "server",
-		"client", "driver", "sector", "cache", "vector", "matrix", "string",
-		"syntax", "output", "status", "target", "config", "device", "network",
-		"tunnel", "proxy", "router", "header", "cipher", "token", "block"
+	private static final String[] ECHO_WORDS = {
+		"stdout", "echo", "print", "line", "text", "string", "buffer", "stream",
+		"output", "format", "char", "byte", "quote", "label", "value", "status",
+		"index", "count", "title", "debug", "trace", "log", "flush", "pipe",
+		"ansi", "utf8", "tab", "null", "void", "done"
 	};
-	
+	private static final String[] ECHO_ACRONYMS = {
+		"EOF", "TTY", "UTF", "LOG", "STD", "PID", "EOL", "HEX"
+	};
+
+	private static final String[] PING_WORDS = {
+		"packet", "server", "client", "socket", "router", "gateway", "proxy", "tunnel",
+		"header", "payload", "port", "host", "node", "frame", "route", "pulse",
+		"latency", "hop", "beacon", "signal", "subnet", "domain", "bridge", "relay",
+		"checksum", "duplex", "stream", "target", "link", "ack"
+	};
+	private static final String[] PING_ACRONYMS = {
+		"TCP", "UDP", "ICMP", "DNS", "SSH", "TTL", "IP", "ACK"
+	};
+
 	public String payloadString;
 	public String typedString = "";
 
@@ -28,45 +40,81 @@ public class TaskPayload extends Task {
 
 	public TaskPayload(String description) {
 		super("payload", description);
-		this.payloadString = generatePayload(Rand.randInt(5, 9));
+		boolean isPing = (description != null && description.toLowerCase().contains("payload"));
+		this.payloadString = generatePayload(Rand.randInt(4, 7), isPing);
 	}
 
 	public static String generatePayload(int wordCount) {
-		// AI-written placeholder. Will make good later
-		StringBuilder sb = new StringBuilder();
+		return generatePayload(wordCount, true);
+	}
+
+	public static String generatePayload(int wordCount, boolean isPing) {
+		String[] wordBank = (isPing ? PING_WORDS : ECHO_WORDS);
+		String[] acronyms = (isPing ? PING_ACRONYMS : ECHO_ACRONYMS);
+
+		String string = "";
 		boolean capitalizeNext = true;
 		int index;
 
 		for (index = 0; index < wordCount; index++) {
-			String word = WORD_BANK[Rand.randInt(0, WORD_BANK.length - 1)];
+			String word = wordBank[Rand.randInt(0, wordBank.length - 1)];
 			if (capitalizeNext) {
 				word = Character.toUpperCase(word.charAt(0)) + word.substring(1);
 				capitalizeNext = false;
 			} else if (Rand.randInt(0, 7) == 0) {
-				String[] acronyms = { "TCP", "UDP", "RAM", "CPU", "SSH", "DNS", "PID", "EOF" };
 				word = acronyms[Rand.randInt(0, acronyms.length - 1)];
 			}
-			sb.append(word);
-			if (index == wordCount - 1) { sb.append(".");
-			} else if (index > 1 && index < wordCount - 2 && Rand.randInt(0, 4) == 0) {
-				sb.append(". ");
+
+			// Randomly decorate some words with special characters
+			if (Rand.randInt(0, 2) == 0) {
+				word = decorateWord(word);
+			}
+
+			string += word;
+			if (index == wordCount - 1) {
+				string += ";";
+			}
+			else if (index > 1 && index < wordCount - 2 && Rand.randInt(0, 4) == 0) {
+				string += ". ";
 				capitalizeNext = true;
-			} else { sb.append(" "); }
+			}
+			else if (Rand.randInt(0, 5) == 0) {
+				String[] connectors = { " -> ", " :: ", " = ", " | ", " / " };
+				string += connectors[Rand.randInt(0, connectors.length - 1)];
+			}
+			else {
+				string += " ";
+			}
 		}
-		return sb.toString();
+		return string;
+	}
+
+	private static String decorateWord(String word) {
+		switch (Rand.randInt(0, 11)) {
+			case 0: return "<" + word + ">";
+			case 1: return "[" + word + "]";
+			case 2: return "(" + word + ")";
+			case 3: return "\"" + word + "\"";
+			case 4: return "@" + word;
+			case 5: return "#" + word;
+			case 6: return "$" + word;
+			case 7: return "&" + word;
+			case 8: return "--" + word;
+			case 9: return word + "()";
+			case 10: return word + "[]";
+			default: return word + "*";
+		}
 	}
 
 	@Override
 	public void init() {
 		super.init();
-		OS.isTypingPayload = true;
 
 		// Characters that fit between the window's left and right content padding (+2 and -3 are the border/offset pixels)
-		layoutText((this.window.width - this.window.contentPadding * 2 - 3) / Text.getWidth());
+		layoutText((this.parentWindow.width - this.parentWindow.contentPadding * 2 - 3) / Text.getWidth());
 	}
 
-	// Word-wraps the payload ONCE and remembers where each character goes.
-	// The typed text, the cursor and the colored overlay all read from this same table, so they can never disagree
+	// Word-wraps the payload ONCE and remembers where each character goes
 	private void layoutText(int cols) {
 		int length = this.payloadString.length();
 		this.colOf = new int[length + 1];
@@ -98,7 +146,8 @@ public class TaskPayload extends Task {
 		this.textRows = row + 1;
 	}
 
-	public void registerKeyEvent(KeyEvent e) {
+	@Override
+	public void keyPressed(KeyEvent e) {
 		char c = e.getKeyChar();
 		if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE && !this.typedString.isEmpty()) {
 			this.typedString = this.typedString.substring(0, this.typedString.length() - 1);
@@ -108,7 +157,6 @@ public class TaskPayload extends Task {
 		}
 	}
 
-	@Override
 	public void update() {
 		int correctCount = 0;
 		int limit = Math.min(this.typedString.length(), this.payloadString.length());
@@ -125,12 +173,9 @@ public class TaskPayload extends Task {
 		}
 	}
 
-	@Override
-	public void render(Graphics2D g) {
+	public void render(Graphics2D g, int x, int y) {
 		int lineHeight = Text.getHeight();
 		int charWidth = Text.getWidth();
-		int x = this.window.x + this.window.contentPadding + 2;
-		int y = this.window.y + this.window.headerHeight + this.window.contentPadding + lineHeight * 2;
 
 		char ch;
 		Color color;
@@ -162,11 +207,5 @@ public class TaskPayload extends Task {
 		// Hex dump of the typed text, starting one blank line below however many lines the payload used
 		y += (this.textRows + 1) * lineHeight;
 		Text.drawText(g, OS.stringToByteString(this.typedString), x, y, GameColor.GRAY, this.byteCols);
-	}
-
-	@Override
-	public void end() {
-		super.end();
-		OS.isTypingPayload = false;
 	}
 }

@@ -8,7 +8,9 @@ import java.util.ArrayList;
 
 public class Process {
 	public static final String[] types = new String[] {
-		"echo", "ping"
+		"build",
+		"ping",
+		"route",
 	};
 
 	public int pid;

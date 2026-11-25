@@ -7,6 +7,7 @@ public abstract class GameObject {
 	public int y;
 	public int width;
 	public int height;
+	public boolean isHovered;
 	
 	public GameObject() {
 		this.x = 0;
