@@ -3,7 +3,6 @@ package game.tasks;
 import game.GameColor;
 import game.OS;
 import game.Rand;
-import game.Text;
 import game.Time;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
@@ -11,8 +10,9 @@ import java.awt.event.KeyEvent;
 public class TaskRoute extends Task {
 	private int COLS = Rand.randInt(7,8);
 	private int ROWS = 6;
-	private int CELL = 15;
-	private int DEAD_CHANCE = Rand.randInt(65,75); // % of off-route nodes that are dead
+	private int NODE_SIZE = 15;
+	private int NODE_HALF_SIZE = NODE_SIZE / 2;
+	private double DEAD_CHANCE = Rand.randDouble(0.65, 0.75);
 	private int MAX_TANGLE_SPAN = 2; // Max vertical row offset for diagonal routes
 	private int TANGLES_PER_COL = 3; // Swap attempts per column gap
 
@@ -37,36 +37,42 @@ public class TaskRoute extends Task {
 		this.packetRow = this.startRow;
 	}
 
-	// Generates tangled column-to-column links and a guaranteed path from left to right
+	// Generates node connections and a correct path
 	private void generate() {
 		boolean[][] onRoute = new boolean[this.ROWS][this.COLS];
 		int row;
 		int col;
 		int target;
 		int step;
+		int index;
 
-		// Build bounded 1-to-1 tangled routes between adjacent columns
+		int row1;
+		int row2;
+		int target1;
+		int target2;
+
+		// Tangle connections
 		for (col = 0; col < this.COLS - 1; col++) {
 			for (row = 0; row < this.ROWS; row++) {
 				this.rightTarget[row][col] = row;
 			}
 
-			for (int i = 0; i < this.TANGLES_PER_COL; i++) {
-				int r1 = Rand.randInt(0, this.ROWS - 1);
-				int r2 = OS.clampInt(0, r1 + Rand.randInt(-this.MAX_TANGLE_SPAN, this.MAX_TANGLE_SPAN), this.ROWS - 1);
-				if (r1 == r2) continue;
+			for (index = 0; index < this.TANGLES_PER_COL; index++) {
+				row1 = Rand.randInt(0, this.ROWS - 1);
+				row2 = OS.clampInt(0, row1 + Rand.randInt(-this.MAX_TANGLE_SPAN, this.MAX_TANGLE_SPAN), this.ROWS - 1);
 
-				int t1 = this.rightTarget[r1][col];
-				int t2 = this.rightTarget[r2][col];
+				if (row1 != row2) {
+					target1 = this.rightTarget[row1][col];
+					target2 = this.rightTarget[row2][col];
 
-				// Keep diagonal spans bounded so lines stay readable
-				if (Math.abs(t2 - r1) <= this.MAX_TANGLE_SPAN && Math.abs(t1 - r2) <= this.MAX_TANGLE_SPAN) {
-					this.rightTarget[r1][col] = t2;
-					this.rightTarget[r2][col] = t1;
+					// Keep diagonal spans bounded so lines stay readable
+					if (Math.abs(target2 - row1) <= this.MAX_TANGLE_SPAN && Math.abs(target1 - row2) <= this.MAX_TANGLE_SPAN) {
+						this.rightTarget[row1][col] = target2;
+						this.rightTarget[row2][col] = target1;
+					}
 				}
 			}
 
-			// Mirror rightTarget into leftTarget for bidirectional maze traversal
 			for (row = 0; row < this.ROWS; row++) {
 				this.leftTarget[this.rightTarget[row][col]][col + 1] = row;
 			}
@@ -91,7 +97,7 @@ public class TaskRoute extends Task {
 
 		for (row = 0; row < this.ROWS; row++) {
 			for (col = 0; col < this.COLS; col++) {
-				this.dead[row][col] = !onRoute[row][col] && Rand.randInt(0, 99) < this.DEAD_CHANCE;
+				this.dead[row][col] = !onRoute[row][col] && Rand.randDouble(0.0, 0.99) < this.DEAD_CHANCE;
 			}
 			// The last column is a firewall, so that's the only place the packet can arrive
 			this.dead[row][this.COLS - 1] = (row != this.endRow);
@@ -101,16 +107,16 @@ public class TaskRoute extends Task {
 	@Override
 	public void keyPressed(KeyEvent e) {
 		switch (e.getKeyCode()) {
-			case KeyEvent.VK_UP:
+			case KeyEvent.VK_UP: case KeyEvent.VK_W:
 				move(0, -1);
 				break;
-			case KeyEvent.VK_DOWN:
+			case KeyEvent.VK_DOWN: case KeyEvent.VK_S:
 				move(0, 1);
 				break;
-			case KeyEvent.VK_LEFT:
+			case KeyEvent.VK_LEFT: case KeyEvent.VK_A:
 				move(-1, 0);
 				break;
-			case KeyEvent.VK_RIGHT:
+			case KeyEvent.VK_RIGHT: case KeyEvent.VK_D:
 				move(1, 0);
 				break;
 		}
@@ -141,7 +147,7 @@ public class TaskRoute extends Task {
 		this.packetCol = col;
 		this.packetRow = row;
 
-		// Landed on a dead node: the packet is dropped and resent from the source
+		// If moved onto dead node, reset minigame
 		if (this.dead[row][col]) {
 			this.dropCol = col;
 			this.dropRow = row;
@@ -166,7 +172,7 @@ public class TaskRoute extends Task {
 		if (this.parentWindow == null) return;
 
 		int areaWidth = this.parentWindow.width - this.parentWindow.contentPadding * 2 - 3;
-		int gridX = x + (areaWidth - this.COLS * this.CELL) / 2;
+		int gridX = x + (areaWidth - this.COLS * this.NODE_SIZE) / 2;
 		int row;
 		int col;
 		int centerX;
@@ -176,57 +182,69 @@ public class TaskRoute extends Task {
 		int nodeY;
 		int nodeSize = 6;
 
+		int nextRow;
+		int nextY;
+
 		// Draw lines between live nodes
 		g.setColor(GameColor.DGRAY);
 		for (row = 0; row < this.ROWS; row++) {
 			for (col = 0; col < this.COLS; col++) {
+				// If node isn't a dead node
 				if (!this.dead[row][col]) {
-					centerX = gridX + col * this.CELL + this.CELL / 2;
-					centerY = y + row * this.CELL + this.CELL / 2;
+					centerX = gridX + (col * this.NODE_SIZE) + NODE_HALF_SIZE;
+					centerY = y + (row * this.NODE_SIZE) + NODE_HALF_SIZE;
+
 					if (col + 1 < this.COLS) {
-						int nextRow = this.rightTarget[row][col];
+						nextRow = this.rightTarget[row][col];
 						if (!this.dead[nextRow][col + 1]) {
-							int nextY = y + nextRow * this.CELL + this.CELL / 2;
-							g.drawLine(centerX, centerY, centerX + this.CELL, nextY);
+							nextY = y + (nextRow * this.NODE_SIZE) + NODE_HALF_SIZE;
+							g.drawLine(centerX, centerY, centerX + this.NODE_SIZE, nextY);
 						}
 					}
 					if (row + 1 < this.ROWS && !this.dead[row + 1][col]) {
-						g.drawLine(centerX, centerY, centerX, centerY + this.CELL);
+						g.drawLine(centerX, centerY, centerX, centerY + this.NODE_SIZE);
 					}
 				}
 			}
 		}
 
+
 		// Highlight active node's live connections for clarity
-		centerX = gridX + this.packetCol * this.CELL + this.CELL / 2;
-		centerY = y + this.packetRow * this.CELL + this.CELL / 2;
+		centerX = gridX + (this.packetCol * this.NODE_SIZE) + NODE_HALF_SIZE;
+		centerY = y + (this.packetRow * this.NODE_SIZE) + NODE_HALF_SIZE;
 		g.setColor(GameColor.GRAY);
+
+		// Right node connection
 		if (this.packetCol + 1 < this.COLS) {
-			int nextRow = this.rightTarget[this.packetRow][this.packetCol];
+			nextRow = this.rightTarget[this.packetRow][this.packetCol];
 			if (!this.dead[nextRow][this.packetCol + 1]) {
-				int nextY = y + nextRow * this.CELL + this.CELL / 2;
-				g.drawLine(centerX, centerY, centerX + this.CELL, nextY);
+				nextY = y + (nextRow * this.NODE_SIZE) + NODE_HALF_SIZE;
+				g.drawLine(centerX, centerY, centerX + this.NODE_SIZE, nextY);
 			}
 		}
+		// Left node connection (evil)
 		if (this.packetCol - 1 >= 0) {
 			int prevRow = this.leftTarget[this.packetRow][this.packetCol];
 			if (!this.dead[prevRow][this.packetCol - 1]) {
-				int prevY = y + prevRow * this.CELL + this.CELL / 2;
-				g.drawLine(centerX, centerY, centerX - this.CELL, prevY);
+				int prevY = y + prevRow * this.NODE_SIZE + NODE_HALF_SIZE;
+				g.drawLine(centerX - this.NODE_SIZE, prevY, centerX, centerY);
 			}
 		}
+		// Up node connection
 		if (this.packetRow - 1 >= 0 && !this.dead[this.packetRow - 1][this.packetCol]) {
-			g.drawLine(centerX, centerY, centerX, centerY - this.CELL);
+			g.drawLine(centerX, centerY, centerX, centerY - this.NODE_SIZE);
 		}
+		// Down node connection
 		if (this.packetRow + 1 < this.ROWS && !this.dead[this.packetRow + 1][this.packetCol]) {
-			g.drawLine(centerX, centerY, centerX, centerY + this.CELL);
+			g.drawLine(centerX, centerY, centerX, centerY + this.NODE_SIZE);
 		}
+
 
 		// Draw nodes
 		for (row = 0; row < this.ROWS; row++) {
 			for (col = 0; col < this.COLS; col++) {
-				centerX = gridX + col * this.CELL + this.CELL / 2;
-				centerY = y + row * this.CELL + this.CELL / 2;
+				centerX = gridX + col * this.NODE_SIZE + NODE_HALF_SIZE;
+				centerY = y + row * this.NODE_SIZE + NODE_HALF_SIZE;
 				nodeX = centerX - 3;
 				nodeY = centerY - 3;
 
@@ -237,8 +255,13 @@ public class TaskRoute extends Task {
 					g.drawLine(centerX - 2, centerY + 2, centerX + 2, centerY - 2);
 				}
 				else {
+					// Draw node background (doesn't erase lines)
 					g.setColor(GameColor.BLACK);
-					g.fillRect(centerX - 3, centerY - 3, 7, 7);
+					if (col == this.COLS - 1 || (row == this.startRow && col == 0)) {
+						g.fillRect(centerX - 3, centerY - 3, 7, 7);
+					} else {
+						g.fillOval(nodeX, nodeY, nodeSize, nodeSize);
+					}
 
 					// Server
 					if (col == this.COLS - 1) {
@@ -246,7 +269,7 @@ public class TaskRoute extends Task {
 						g.drawRect(nodeX, nodeY, nodeSize, nodeSize);
 					}
 					// Source
-					else if (col == 0 && row == this.startRow) {
+					else if (row == this.startRow && col == 0) {
 						g.setColor(GameColor.GREEN);
 						g.drawRect(nodeX, nodeY, nodeSize, nodeSize);
 					}
@@ -260,8 +283,8 @@ public class TaskRoute extends Task {
 		}
 
 		// Draw packet
-		centerX = gridX + this.packetCol * this.CELL + this.CELL / 2;
-		centerY = y + this.packetRow * this.CELL + this.CELL / 2;
+		centerX = gridX + this.packetCol * this.NODE_SIZE + NODE_HALF_SIZE;
+		centerY = y + this.packetRow * this.NODE_SIZE + NODE_HALF_SIZE;
 		g.setColor(GameColor.WHITE);
 		g.fillRect(centerX - 2, centerY - 2, 5, 5);
 	}

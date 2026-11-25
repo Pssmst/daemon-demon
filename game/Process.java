@@ -69,9 +69,6 @@ public class Process {
 	}
 
 	public void initShape(int length) {
-		int gridWidth = OS.ramTray.gridWidth;
-		int gridHeight = OS.ramTray.gridHeight;
-
 		// Work out tile positions first, with no Segment objects yet
 		int[] tileX = new int[length];
 		int[] tileY = new int[length];
@@ -148,7 +145,7 @@ public class Process {
 				}
 			}
 		} // Start over if too wide or too tall for the RAM tray
-		while ((maxX - minX) + 1 > gridWidth || (maxY - minY) + 1 > gridHeight);
+		while ((maxX - minX) + 1 > State.ramTrayCols || (maxY - minY) + 1 > State.ramTrayRows);
 
 		// Create shape (and assign Task)
 		this.segments = new ArrayList<>();
@@ -205,8 +202,9 @@ public class Process {
 			this.segmentPadding = 3;
 		}
 		else {
-			this.segmentMargin = 4;
-			this.segmentPadding = 4;
+			int scaled = (size + 2) / 9;
+			this.segmentMargin = scaled;
+			this.segmentPadding = scaled;
 		}
 	}
 

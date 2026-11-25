@@ -1,6 +1,6 @@
 package game;
 
-import game.tasks.TaskPayload;
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
@@ -27,10 +27,9 @@ public class OS extends Game {
 	public boolean shouldDrawCursor;
 
 	// Game
-	public static int day;
-	public static int points;
 	public static int id;
 	public static int lastValidId;
+	public static int points;
 	public static int crashes;
 	public static double delayUntilNextProcessRequest;
 
@@ -46,10 +45,9 @@ public class OS extends Game {
 
 	public OS(String name, int width, int height, int scale) {
 		super(name, width, height, scale);
-		OS.day = 0;
-		OS.points = 0;
 		OS.id = 400;
 		OS.lastValidId = 400;
+		OS.points = 0;
 		OS.crashes = 0;
 
 		OS.processes = new ArrayList<>();
@@ -62,6 +60,7 @@ public class OS extends Game {
 
 	@Override
 	public void init() {
+		State.load();
 		GameColor.setTheme();
 
 		OS.ramTray.init();
@@ -112,7 +111,9 @@ public class OS extends Game {
 		// Scale the process at the cursor in relation to how close it is to the RAM tray
 		if (OS.processAtCursor != null) {
 			int ramTrayRightX = OS.ramTray.x + OS.ramTray.width;
-			double closenessToRamTray = OS.clampDouble(0.0, 1 - ((double)OS.mouseX - ramTrayRightX) / (OS.processAtCursor.initialClickX - ramTrayRightX), 1.0);
+			double closenessToRamTray = OS.clampDouble(0.0,
+				1 - ((double)OS.mouseX - ramTrayRightX) / Math.max(OS.processAtCursor.initialClickX - ramTrayRightX, 1),
+			1.0);
 			OS.processAtCursor.setSizes((int)(OS.processAtCursor.initialSegmentSize + (OS.ramTray.segmentSize - OS.processAtCursor.initialSegmentSize) * closenessToRamTray));
 		}
 
@@ -132,7 +133,7 @@ public class OS extends Game {
 
 		// Draw process at cursor
 		if (OS.processAtCursor != null) {
-			OS.processAtCursor.render(g, OS.mouseX - OS.processAtCursor.segmentSize/2, OS.mouseY - OS.processAtCursor.segmentSize/2);
+			OS.processAtCursor.render(g, OS.mouseX - OS.processAtCursor.segmentSize / 2, OS.mouseY - OS.processAtCursor.segmentSize / 2);
 		}
 
 		// Draw stack at cursor (curve)
@@ -160,14 +161,31 @@ public class OS extends Game {
 			}
 		}
 
-		// Draw system details
+		// Draw color palette
 		g.setColor(GameColor.BLACK);
 		g.fillRect(0, 0, Game.gameDim.width, Text.getHeight());
+		int colorIndex = 0;
+		int a;
+		int b;
+		int colorRectWidth = 8;
+		int colorRectHeight = Math.ceilDiv(Text.getHeight(), 2);
+		int paletteX = Game.gameDim.width - colorRectWidth * 8;
+		Color[] palette = GameColor.currentPalette();
+		for (a = 0; a < 2; a++) {
+			for (b = 0; b < 8; b++) {
+				g.setColor(palette[colorIndex]);
+				g.fillRect(paletteX + b * colorRectWidth, a * colorRectHeight, colorRectWidth, colorRectHeight);
+				colorIndex++;
+			}
+		}
+		Text.drawText(g, GameColor.currentThemeName, paletteX - Text.getWidth(GameColor.currentThemeName) - Text.getWidth()/2, 0);
+
+		// Draw system details
 		g.setColor(GameColor.WHITE);
 		g.drawLine(0, Text.getHeight(), Game.gameDim.width, Text.getHeight());
 		Text.drawText(g, String.format(
-			"Day %d │ %.2fs │ %d₿ │ %s │ %s☼",
-			OS.day, Time.elapsed / 1000.0, OS.points, GameColor.currentThemeName, OS.crashes
+			"Day %d │ %.2fs │ %d₿ │ %s☼",
+			State.day, Time.elapsed / 1000.0, OS.points, OS.crashes
 		), 0, 0);
 
 		// Draw process info
@@ -313,7 +331,7 @@ public class OS extends Game {
 			// Place stack into logical processor
 			if (OS.stackAtCursor != null) {
 				for (Core core : OS.cpuTray.cores) {
-					for (threadIndex = 0; threadIndex < Core.numLogicalProcessors; threadIndex++) {
+					for (threadIndex = 0; threadIndex < State.numLogicalProcessors; threadIndex++) {
 						if (core.logicalProcessors[threadIndex].isHovered && core.tryLoadStack(OS.stackAtCursor, threadIndex)) {
 							return;
 						}
@@ -378,14 +396,21 @@ public class OS extends Game {
 		}
 		// If not in task
 		else {
-			if (e.getKeyCode() == KeyEvent.VK_Q) {
-				OS.ramTray.maxSize--;
-				OS.ramTray.setSegmentSize();
+			// Change ram tray size
+			if (e.getKeyCode() == KeyEvent.VK_I) {
+				OS.ramTray.resize(State.ramTrayCols, State.ramTrayRows - 1);
 			}
-			if (e.getKeyCode() == KeyEvent.VK_E) {
-				OS.ramTray.maxSize++;
-				OS.ramTray.setSegmentSize();
+			if (e.getKeyCode() == KeyEvent.VK_J) {
+				OS.ramTray.resize(State.ramTrayCols - 1, State.ramTrayRows);
 			}
+			if (e.getKeyCode() == KeyEvent.VK_K) {
+				OS.ramTray.resize(State.ramTrayCols, State.ramTrayRows + 1);
+			}
+			if (e.getKeyCode() == KeyEvent.VK_L) {
+				OS.ramTray.resize(State.ramTrayCols + 1, State.ramTrayRows);
+			}
+
+			// Rotate process at cursor
 			if (OS.processAtCursor != null) {
 				if (e.getKeyCode() == KeyEvent.VK_A) {
 					OS.processAtCursor.rotate(false);
@@ -394,14 +419,24 @@ public class OS extends Game {
 					OS.processAtCursor.rotate(true);
 				}
 			}
+
+			// Change color theme
 			if (e.getKeyCode() == KeyEvent.VK_Z) {
 				OS.changeTheme(-1);
 			}
 			if (e.getKeyCode() == KeyEvent.VK_C) {
 				OS.changeTheme(1);
 			}
+
+			// Toggle background
 			if (e.getKeyCode() == KeyEvent.VK_B) {
 				OS.desk.showBackground = !OS.desk.showBackground;
+			}
+
+			// Save state
+			if (e.getKeyCode() == KeyEvent.VK_S) {
+				System.out.println("Saved state");
+				State.save();
 			}
 		}
 	}

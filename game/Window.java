@@ -164,7 +164,7 @@ public class Window extends GameObject {
 		g.setColor(colorHeaderBg);
 		g.fillRect(this.x, this.y, this.width, this.headerHeight);
 		if (this.expires) {
-			g.setColor(GameColor.DYELLOW);
+			g.setColor(GameColor.DMAGENTA);
 			g.fillRect(this.x, this.y, (int)(this.width * this.expiration), this.headerHeight);
 		}
 		g.setColor(colorBorder);

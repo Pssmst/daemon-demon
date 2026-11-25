@@ -3,7 +3,6 @@ package game;
 import java.awt.Graphics2D;
 
 public class CPUTray extends GameObject {
-	public static int numCores = 2;
 	public Core[] cores;
 
 	public CPUTray(int x, int y) {
@@ -11,7 +10,7 @@ public class CPUTray extends GameObject {
 	}
 	public void init() {
 		int index;
-		this.cores = new Core[CPUTray.numCores];
+		this.cores = new Core[State.numCores];
 		for (index = 0; index < this.cores.length; index++) {
 			this.cores[index] = new Core(this.x + (Core.size + Core.coreXGap) * index, this.y, index);
 		}

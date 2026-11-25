@@ -9,8 +9,6 @@ import java.util.ArrayList;
 import javax.imageio.ImageIO;
 
 public class Desk extends GameObject {
-	private static final String BACKGROUND_PATH = "/assets/images/desktopXP.png";
-
 	public ArrayList<Process> requestedProcesses;
 	public String policy;
 	public ArrayList<Window> windows;
@@ -37,7 +35,7 @@ public class Desk extends GameObject {
 		this.y = Text.getHeight();
 		this.bgDotsSpacing = 13;
 
-		loadBackground(BACKGROUND_PATH);
+		loadBackground(State.desktopImagePath);
 
 		this.windows.add(new Window("Policy", "No policies yet \n\n\n\n"));
 		newProcessRequest();

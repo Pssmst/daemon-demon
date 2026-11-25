@@ -109,7 +109,6 @@ public class TaskPayload extends Task {
 	@Override
 	public void init() {
 		super.init();
-
 		// Characters that fit between the window's left and right content padding (+2 and -3 are the border/offset pixels)
 		layoutText((this.parentWindow.width - this.parentWindow.contentPadding * 2 - 3) / Text.getWidth());
 	}

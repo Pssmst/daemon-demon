@@ -3,7 +3,6 @@ package game;
 import java.awt.Graphics2D; 
 
 public class Core extends GameObject {
-	public static int numLogicalProcessors = 2;
 	public LogicalProcessor[] logicalProcessors;
 
 	public static int size = 50;
@@ -12,21 +11,22 @@ public class Core extends GameObject {
 
 	public Core(int x, int y, int id) {
 		super(x, y);
-		this.width = Core.size;
 		init();
 	}
 	public void init() {
+		this.width = Core.size;
+		
 		int index;
 		int logicalProcessorSize = Core.size - Core.padding * 2;
 		int logicalProcessorY;
-		this.logicalProcessors = new LogicalProcessor[Core.numLogicalProcessors];
+		this.logicalProcessors = new LogicalProcessor[State.numLogicalProcessors];
 		
 		for (index = 0; index < this.logicalProcessors.length; index++) {
 			logicalProcessorY = this.y + Core.padding + index * (logicalProcessorSize + Core.padding);
 			this.logicalProcessors[index] = new LogicalProcessor(this.x + Core.padding, logicalProcessorY, logicalProcessorSize, index);
 			this.logicalProcessors[index].parentCore = this;
 		}
-		this.height = (Core.padding * 2) + (logicalProcessorSize * Core.numLogicalProcessors) + (Core.padding * (Core.numLogicalProcessors - 1));
+		this.height = (Core.padding * 2) + (logicalProcessorSize * State.numLogicalProcessors) + (Core.padding * (State.numLogicalProcessors - 1));
 	}
 
 	public boolean tryLoadStack(Stack stack, int index) {

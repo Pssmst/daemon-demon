@@ -42,7 +42,6 @@ public abstract class Task {
 	}
 
 	public void init() {
-		System.out.println("Starting task: " + this.name);
 		this.isActive = true;
 		this.parentWindow = OS.desk.newTaskWindow(this);
 	}
@@ -57,15 +56,14 @@ public abstract class Task {
 	public void mouseWheelMoved(MouseWheelEvent e) {}
 
 	// Mouse game coordinate relative to parentWindow
-	public int localMouseX() {
+	public int mouseX() {
 		return OS.mouseX - this.parentWindow.taskX();
 	}
-	public int localMouseY() {
+	public int mouseY() {
 		return OS.mouseY - this.parentWindow.taskY();
 	}
 
 	public void end() {
-		System.out.println("Ending task: " + this.name);
 		this.isActive = false;
 
 		// Delete window from windows

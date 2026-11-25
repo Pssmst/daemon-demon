@@ -5,26 +5,53 @@ import java.awt.Graphics2D;
 public class RAMTray extends GameObject {
 	public int maxSize = 148;
 	public int segmentSize;
-
-	public int gridWidth;
-	public int gridHeight;
 	public Segment[][] grid;
 	
 	public RAMTray(int x, int y) {
 		super(x,y);
-		this.gridWidth = 4;
-		this.gridHeight = 4;
-		setSegmentSize();
-		init();
 	}
+
 	public void init() {
-		this.grid = new Segment[this.gridHeight][this.gridWidth];
+		setSegmentSize();
+		this.grid = new Segment[State.ramTrayRows][State.ramTrayCols];
+	}
+
+	public boolean resize(int newCols, int newRows) {
+		if (newCols < 1 || newRows < 1) {
+			return false;
+		}
+		int row;
+		int col;
+		int oldRows = this.grid.length;
+		int oldCols = this.grid[0].length;
+
+		// Prevent shrinking if any placed segment would be cut off
+		for (row = 0; row < oldRows; row++) {
+			for (col = 0; col < oldCols; col++) {
+				if (this.grid[row][col] != null && (col >= newCols || row >= newRows)) {
+					return false;
+				}
+			}
+		}
+
+		Segment[][] newGrid = new Segment[newRows][newCols];
+		int copyRows = Math.min(oldRows, newRows);
+		int copyCols = Math.min(oldCols, newCols);
+		for (row = 0; row < copyRows; row++) {
+			System.arraycopy(this.grid[row], 0, newGrid[row], 0, copyCols);
+		}
+
+		this.grid = newGrid;
+		State.ramTrayCols = newCols;
+		State.ramTrayRows = newRows;
+		setSegmentSize();
+		return true;
 	}
 
 	public void setSegmentSize() {
-		this.segmentSize = this.maxSize / Math.max(this.gridWidth, this.gridHeight);
-		this.width = this.gridWidth * this.segmentSize;
-		this.height = this.gridHeight * this.segmentSize;
+		this.segmentSize = this.maxSize / Math.max(State.ramTrayCols, State.ramTrayRows);
+		this.width = State.ramTrayCols * this.segmentSize;
+		this.height = State.ramTrayRows * this.segmentSize;
 		for (Process process : OS.processes) {
 			process.setSizes(this.segmentSize);
 		}
@@ -120,7 +147,7 @@ public class RAMTray extends GameObject {
 			}
 		}
 
-		process.setSizes(this.maxSize / Math.max(this.gridWidth, this.gridHeight));
+		process.setSizes(this.maxSize / Math.max(State.ramTrayCols, State.ramTrayRows));
 
 		for (index = 0; index < process.segments.size(); index++) {
 			Segment segment = process.segments.get(index);
