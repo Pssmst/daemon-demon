@@ -1,25 +1,28 @@
-package game;
+package game.processes;
 
+import game.GameColor;
+import game.Heap;
+import game.OS;
+import game.Rand;
+import game.Segment;
+import game.Stack;
+import game.State;
+import game.Time;
 import game.tasks.Task;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 
-public class Process {
-	public static final String[] types = new String[] {
-		"build",
-		"ping",
-		"route",
-	};
-
+public abstract class Process {
+	public String name;
 	public int pid;
 	public int ppid;
 	public String owner;
 	public int priority;
 	public String signature;
-
-	public String type;
 	public Task[] tasks;
 
 	public int colorIndex;
@@ -41,6 +44,8 @@ public class Process {
 	public int initialClickX; // Vertical line at where the cursor was at as it took this process from its window
 	public int initialSegmentSize;
 
+	public abstract Task[] getTasks();
+
 	public Process() {
 		this.pid = ++OS.id;
 
@@ -50,8 +55,7 @@ public class Process {
 		this.priority = 1;
 		this.signature = "Valid";
 
-		this.type = Process.types[Rand.randInt(0, Process.types.length-1)];
-		this.tasks = Task.create(this.type);
+		this.tasks = getTasks();
 
 		initColor();
 		initShape(1 + this.tasks.length);
@@ -313,7 +317,7 @@ public class Process {
 	}
 	
 	public String toString1() {
-		return String.format("Type: %s\nPPID: %d\nPID: %d", this.type.toUpperCase(), this.ppid, this.pid);
+		return String.format("Name: %s\nPPID: %d\nPID: %d", this.name.toUpperCase(), this.ppid, this.pid);
 	}
 	public String toString2() {
 		return String.format("Owner: %s\nPriority: %d\nSignature: %s", this.owner, this.priority, this.signature);
@@ -321,5 +325,22 @@ public class Process {
 	@Override
 	public String toString() {
 		return toString1() + "\n" + toString2();
+	}
+
+	// Randomly choose process types (I got this code from the internet)
+	private static final List<Supplier<Process>> TYPES = List.of(
+		ProcessDev::new,
+		ProcessBuild::new,
+		ProcessDefrag::new,
+		ProcessMake::new,
+		ProcessPing::new,
+		ProcessRoute::new,
+		ProcessRsync::new,
+		ProcessSort::new,
+		ProcessSSH::new,
+		ProcessTrace::new
+	);
+	public static Process makeRandomProcess() {
+		return TYPES.get(Rand.randInt(0, TYPES.size() - 1)).get();
 	}
 }

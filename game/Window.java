@@ -2,6 +2,8 @@ package game;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+
+import game.processes.Process;
 import game.tasks.Task;
 
 public class Window extends GameObject {
@@ -89,6 +91,65 @@ public class Window extends GameObject {
 	public void place(int x, int y) {
 		this.x = x;
 		this.y = y;
+	}
+
+	// Scans the desk for the spot where this window overlaps the fewest existing windows (zero overlap if there's room)
+	public void placeInOpenSpace() {
+		int step = 4;
+		int minX = OS.desk.x + 1;
+		int maxX = OS.desk.x + OS.desk.width - this.width;
+		int minY = OS.desk.y + 1;
+		int maxY = OS.desk.y + OS.desk.height - this.height;
+
+		int bestX = this.x;
+		int bestY = this.y;
+		int bestOverlap = Integer.MAX_VALUE;
+		int ties = 0;
+
+		int candidateX;
+		int candidateY;
+		int overlap;
+
+		for (candidateY = minY; candidateY <= maxY; candidateY += step) {
+			for (candidateX = minX; candidateX <= maxX; candidateX += step) {
+				overlap = overlapAt(candidateX, candidateY);
+
+				if (overlap < bestOverlap) {
+					bestOverlap = overlap;
+					bestX = candidateX;
+					bestY = candidateY;
+					ties = 1;
+				}
+				// Reservoir sampling: every equally good spot ends up with the same chance of being picked
+				else if (overlap == bestOverlap) {
+					ties++;
+					if (Rand.randInt(1, ties) == 1) {
+						bestX = candidateX;
+						bestY = candidateY;
+					}
+				}
+			}
+		}
+		place(bestX, bestY);
+	}
+
+	// Total area this window would share with every other window if it sat at (x, y)
+	private int overlapAt(int x, int y) {
+		int total = 0;
+		int overlapWidth;
+		int overlapHeight;
+
+		for (Window other : OS.desk.windows) {
+			if (other == this) continue;
+
+			overlapWidth = Math.min(x + this.width, other.x + other.width) - Math.max(x, other.x);
+			overlapHeight = Math.min(y + this.height, other.y + other.height) - Math.max(y, other.y);
+
+			if (overlapWidth > 0 && overlapHeight > 0) {
+				total += overlapWidth * overlapHeight;
+			}
+		}
+		return total;
 	}
 
 	public void applyWindowTheme() {

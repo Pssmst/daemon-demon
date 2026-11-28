@@ -1,33 +1,17 @@
 package game.tasks;
 
+import game.Core;
+import game.LogicalProcessor;
 import game.OS;
-import game.Process;
 import game.Stack;
 import game.Window;
+
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 
 public abstract class Task {
-	public static Task[] create(String processType) {
-		if (processType.equals(Process.types[0])) {
-			return new Task[] {
-				new TaskPayload("Echo text into output"),
-			};
-		} else if (processType.equals(Process.types[1])) {
-			return new Task[] {
-				new TaskPayload("Send payload to server"),
-				new TaskRoute("Route packet to server")
-			};
-		} else if (processType.equals(Process.types[2])) {
-			return new Task[] {
-				new TaskRoute("Route packet to server"),
-			};
-		}
-		throw new IllegalArgumentException("Unknown process type: " + processType);
-	}
-	
 	public String name;
 	public String description;
 	public boolean isActive;
@@ -46,7 +30,11 @@ public abstract class Task {
 		this.parentWindow = OS.desk.newTaskWindow(this);
 	}
 	
-	public abstract void update();
+	public void update() {
+		if (this.completion >= 1.0) {
+			end();
+		}
+	}
 	public abstract void render(Graphics2D g, int x, int y);
 
 	public void keyPressed(KeyEvent e) {}
@@ -75,5 +63,19 @@ public abstract class Task {
 				window.destroy();
 			}
 		}
+
+		// Remove from RAMTray
+		OS.ramTray.removeSegment(this.parentStack);
+
+		// Remove from CPUTray
+		for (Core core : OS.cpuTray.cores) {
+			for (LogicalProcessor logicalProcessor : core.logicalProcessors) {
+				if (logicalProcessor.childStack == this.parentStack) {
+					logicalProcessor.childStack = null;
+				}
+			}
+		}
+		// Remove from task
+		this.parentStack = null;
 	}
 }

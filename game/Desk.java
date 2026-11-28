@@ -1,5 +1,7 @@
 package game;
 
+import game.processes.Process;
+import game.processes.ProcessDev;
 import game.tasks.Task;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -77,17 +79,18 @@ public class Desk extends GameObject {
 	}
 
 	public void newProcessRequest() {
-		Process process = new Process();
+		Process process = Process.makeRandomProcess();
 		this.requestedProcesses.add(process);
 
 		Window window = new Window("New Process Request", process.toString());
 		window.assignChildProcess(process);
+		window.placeInOpenSpace();
 		window.expires = true;
 		this.windows.add(window);
 	}
 
 	public Window newTaskWindow(Task task) {
-		Window window = new Window(task.parentStack.parentProcess.type + " > " + task.name, task.description);
+		Window window = new Window(task.parentStack.parentProcess.name + " > " + task.name, task.description);
 		
 		// Must be modified after initilization, otherwise it'll crash the game (idk why)
 		window.contentPadding = 8;

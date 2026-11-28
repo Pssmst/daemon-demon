@@ -2,6 +2,8 @@ package game;
 
 import java.awt.Graphics2D;
 
+import game.processes.Process;
+
 public class RAMTray extends GameObject {
 	public int maxSize = 148;
 	public int segmentSize;

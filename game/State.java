@@ -12,10 +12,10 @@ public class State {
 
 	public static int day = 0;
 	public static int startDayPoints = 0;
-	public static int ramTrayCols = 2;
-	public static int ramTrayRows = 2;
-	public static int numCores = 1;
-	public static int numLogicalProcessors = 1;
+	public static int ramTrayCols = 4;
+	public static int ramTrayRows = 4;
+	public static int numCores = 2;
+	public static int numLogicalProcessors = 2;
 	public static String desktopImagePath = "/assets/images/desktopXP.png";
 
 	public static void load() {

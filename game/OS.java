@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HexFormat;
 
+import game.processes.Process;
+
 public class OS extends Game {
 	private static final long serialVersionUID = -7523847267503799375L;
 	public static final int padding = 12;
@@ -27,12 +29,21 @@ public class OS extends Game {
 	public boolean shouldDrawCursor;
 
 	// Game
-	public static int id;
 	public static int lastValidId;
+	public static int id;
 	public static int points;
 	public static int crashes;
-	public static double delayUntilNextProcessRequest;
 
+	public static boolean isGameOver;
+	public static long gameOverElapsed;
+	public static int gameOverId;
+	public static int gameOverPoints;
+
+	public static double delayUntilNextProcessRequest;
+	public static double delayTimerMultiplier;
+	public static double delayTimerMin;
+	public static double delayTimerMax;
+	
 	public static Window activeWindow;
 
 	public static ArrayList<Process> processes;
@@ -49,6 +60,11 @@ public class OS extends Game {
 		OS.lastValidId = 400;
 		OS.points = 0;
 		OS.crashes = 0;
+		OS.isGameOver = false;
+
+		OS.delayTimerMultiplier = 0.96;
+		OS.delayTimerMin = 12;
+		OS.delayTimerMax = 17;
 
 		OS.processes = new ArrayList<>();
 		OS.ramTray = new RAMTray(OS.padding, Text.getHeight()+1 + OS.padding);
@@ -71,7 +87,9 @@ public class OS extends Game {
 	}
 
 	public static void setDelayUntilNextProcessRequest() {
-		OS.delayUntilNextProcessRequest = Rand.randDouble(10,15);
+		OS.delayUntilNextProcessRequest = Rand.randDouble(OS.delayTimerMin, OS.delayTimerMax);
+		OS.delayTimerMin *= OS.delayTimerMultiplier;
+		OS.delayTimerMax *= OS.delayTimerMultiplier;
 	}
 
 	public static void changeTheme(int step) {
@@ -120,12 +138,18 @@ public class OS extends Game {
 		OS.ramTray.update();
 		OS.cpuTray.update();
 		OS.desk.update();
+
+		// Game over if a process request crashes 10 times
+		if (OS.crashes > 9 && !OS.isGameOver) {
+			OS.isGameOver = true;
+			this.shouldDrawCursor = false;
+			OS.gameOverElapsed = Time.elapsed;
+			OS.gameOverId = OS.id;
+			OS.gameOverPoints = OS.points;
+		}
 	}
 
-	@Override
-	public void render(Graphics2D g) {
-		g.setFont(Text.font);
-		
+	public void renderGame(Graphics2D g) {
 		// Draw GameObjects
 		OS.ramTray.render(g);
 		OS.cpuTray.render(g);
@@ -197,7 +221,7 @@ public class OS extends Game {
 
 				processInfoStr = (segment.isHeap
 					? "HEAP\n" + segment.parentProcess.toString1()
-					: String.format("STACK (%s)\n%s\nTID: %s", ((Stack)segment).task.name.toUpperCase(), segment.parentProcess.toString1(), ((Stack)segment).tid)
+					: String.format("STACK (%s)\n%s\nTID: %s", ((Stack)segment).task.name, segment.parentProcess.toString1(), ((Stack)segment).tid)
 				);
 				fullProcessInfoStr = processInfoStr + "\n" + segment.parentProcess.toString2();
 
@@ -210,6 +234,20 @@ public class OS extends Game {
 				);
 			}
 		}
+	}
+
+	@Override
+	public void render(Graphics2D g) {
+		g.setFont(Text.font);
+
+		if (OS.isGameOver) {
+			String str = String.format("Game over!\n\nPoints: %d₿\nSurvived %.2f seconds\nLast PID: %d", OS.gameOverPoints, OS.gameOverElapsed / 1000.0, OS.gameOverId);
+			g.setColor(GameColor.WHITE);
+			Text.drawText(g, str, Game.gameDim.width/2 - Text.getWidth(str)/2, Game.gameDim.height/2 - Text.getHeight(str)/2);
+		}
+		else {
+			renderGame(g);
+		}
 
 		// Draw cursor
 		if (this.shouldDrawCursor) {
@@ -218,9 +256,9 @@ public class OS extends Game {
 			switch (OS.cursorMode) {
 				case 0:
 					g.setColor(GameColor.WHITE);
-					g.fillPolygon(this.POLY_CURSOR[0], this.POLY_CURSOR[1], 5);
+					g.fillPolygon(POLY_CURSOR[0], POLY_CURSOR[1], 5);
 					g.setColor(GameColor.BLACK);
-					g.fillPolygon(this.POLY_CURSOR[2], this.POLY_CURSOR[3], 5);
+					g.fillPolygon(POLY_CURSOR[2], POLY_CURSOR[3], 5);
 					break;
 				case 1:
 					g.setColor(GameColor.WHITE);
@@ -412,10 +450,10 @@ public class OS extends Game {
 
 			// Rotate process at cursor
 			if (OS.processAtCursor != null) {
-				if (e.getKeyCode() == KeyEvent.VK_A) {
+				if (e.getKeyCode() == KeyEvent.VK_Q) {
 					OS.processAtCursor.rotate(false);
 				}
-				if (e.getKeyCode() == KeyEvent.VK_D) {
+				if (e.getKeyCode() == KeyEvent.VK_E) {
 					OS.processAtCursor.rotate(true);
 				}
 			}
@@ -474,7 +512,7 @@ public class OS extends Game {
 	}
 
 	public static void main(String[] args) {
-		OS game = new OS("Daemon Demon", 640, 360, 2);
+		OS game = new OS("Daemon Demon", 640, 360, 3);
 		game.start();
 	}
 }

@@ -21,11 +21,6 @@ public class LogicalProcessor extends GameObject {
     @Override
     public void update() {
 		this.isHovered = Time.trackHover(this.isHovered, OS.mouseCollides(this.x, this.y, this.width, this.height));
-
-		if (this.childStack != null && this.childStack.task.completion >= 1.0) {
-			OS.ramTray.removeSegment(this.childStack); // Remove from RAMTray
-			this.childStack = null; // Remove from CPUTray
-		}
     }
 
     @Override
@@ -63,7 +58,7 @@ public class LogicalProcessor extends GameObject {
 			// Labels
 			textX = this.x + LogicalProcessor.padding;
 			textY = this.y + LogicalProcessor.padding - 1;
-			textY = Text.drawText(g, this.childStack.parentProcess.type.toUpperCase(), textX, textY);
+			textY = Text.drawText(g, this.childStack.parentProcess.name.toUpperCase(), textX, textY);
 
 			g.setColor(dColor);
 			Text.drawText(g,

@@ -1,5 +1,7 @@
 package game;
 
+import game.processes.Process;
+
 public class Segment {
 	public Process parentProcess;
 	public boolean isHeap;

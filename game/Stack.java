@@ -1,5 +1,6 @@
 package game;
 
+import game.processes.Process;
 import game.tasks.Task;
 
 public class Stack extends Segment {

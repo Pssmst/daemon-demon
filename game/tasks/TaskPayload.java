@@ -9,22 +9,19 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 
+/*
+UPGRADES
+	Autotyper: Gradually autocompletes the string from the right to the left
+*/
 public class TaskPayload extends Task {
-	private static final String[] ECHO_WORDS = {
-		"stdout", "echo", "print", "line", "text", "string", "buffer", "stream",
-		"output", "format", "char", "byte", "quote", "label", "value", "status",
-		"index", "count", "title", "debug", "trace", "log", "flush", "pipe",
-		"ansi", "utf8", "tab", "null", "void", "done"
+	private static final String[] BUILD_WORDS = {
+		"stdout", "echo", "print", "line", "text", "string", "buffer", "stream", "output", "format", "char", "byte", "quote", "label", "value", "status", "index", "count", "title", "debug", "trace", "log", "flush", "pipe", "ansi", "utf8", "tab", "null", "void", "done"
 	};
-	private static final String[] ECHO_ACRONYMS = {
+	private static final String[] BUILD_ACRONYMS = {
 		"EOF", "TTY", "UTF", "LOG", "STD", "PID", "EOL", "HEX"
 	};
-
 	private static final String[] PING_WORDS = {
-		"packet", "server", "client", "socket", "router", "gateway", "proxy", "tunnel",
-		"header", "payload", "port", "host", "node", "frame", "route", "pulse",
-		"latency", "hop", "beacon", "signal", "subnet", "domain", "bridge", "relay",
-		"checksum", "duplex", "stream", "target", "link", "ack"
+		"packet", "server", "client", "socket", "router", "gateway", "proxy", "tunnel", "header", "payload", "port", "host", "node", "frame", "route", "pulse", "latency", "hop", "beacon", "signal", "subnet", "domain", "bridge", "relay", "checksum", "duplex", "stream", "target", "link"
 	};
 	private static final String[] PING_ACRONYMS = {
 		"TCP", "UDP", "ICMP", "DNS", "SSH", "TTL", "IP", "ACK"
@@ -32,36 +29,42 @@ public class TaskPayload extends Task {
 
 	public String payloadString;
 	public String typedString = "";
+	public int mode;
 
 	private int[] colOf;
 	private int[] rowOf;
 	private int textRows;
 	private int byteCols;
 
-	public TaskPayload(String description) {
-		super("payload", description);
-		boolean isPing = (description != null && description.toLowerCase().contains("payload"));
-		this.payloadString = generatePayload(Rand.randInt(4, 7), isPing);
+	public TaskPayload(int mode, int numWords) {
+		super("payload", switch (mode) { // I didn't know you could embed a switch case like this
+			case 0 -> "Dev payload";
+			case 1 -> "Compile the program into raw data";
+			case 2 -> "Encrypt the payload";
+			default -> "error";
+		});
+		this.mode = mode;
+		this.payloadString = generatePayload(numWords + Rand.randInt(-1, 2));
 	}
 
-	public static String generatePayload(int wordCount) {
-		return generatePayload(wordCount, true);
+	@Override
+	public void init() {
+		super.init();
+		// Characters that fit between the window's left and right content padding (+2 and -3 are the border/offset pixels)
+		layoutText((this.parentWindow.width - this.parentWindow.contentPadding * 2 - 3) / Text.getWidth());
 	}
 
-	public static String generatePayload(int wordCount, boolean isPing) {
-		String[] wordBank = (isPing ? PING_WORDS : ECHO_WORDS);
-		String[] acronyms = (isPing ? PING_ACRONYMS : ECHO_ACRONYMS);
+	public String generatePayload(int wordCount) {
+		boolean isPing = (this.mode == 2);
+		String[] wordBank = (isPing ? PING_WORDS : BUILD_WORDS);
+		String[] acronyms = (isPing ? PING_ACRONYMS : BUILD_ACRONYMS);
 
 		String string = "";
-		boolean capitalizeNext = true;
 		int index;
 
 		for (index = 0; index < wordCount; index++) {
 			String word = wordBank[Rand.randInt(0, wordBank.length - 1)];
-			if (capitalizeNext) {
-				word = Character.toUpperCase(word.charAt(0)) + word.substring(1);
-				capitalizeNext = false;
-			} else if (Rand.randInt(0, 7) == 0) {
+			if (Rand.randInt(0, 7) == 0) {
 				word = acronyms[Rand.randInt(0, acronyms.length - 1)];
 			}
 
@@ -76,7 +79,6 @@ public class TaskPayload extends Task {
 			}
 			else if (index > 1 && index < wordCount - 2 && Rand.randInt(0, 4) == 0) {
 				string += ". ";
-				capitalizeNext = true;
 			}
 			else if (Rand.randInt(0, 5) == 0) {
 				String[] connectors = { " -> ", " :: ", " = ", " | ", " / " };
@@ -104,13 +106,6 @@ public class TaskPayload extends Task {
 			case 10: return word + "[]";
 			default: return word + "*";
 		}
-	}
-
-	@Override
-	public void init() {
-		super.init();
-		// Characters that fit between the window's left and right content padding (+2 and -3 are the border/offset pixels)
-		layoutText((this.parentWindow.width - this.parentWindow.contentPadding * 2 - 3) / Text.getWidth());
 	}
 
 	// Word-wraps the payload ONCE and remembers where each character goes
@@ -147,15 +142,15 @@ public class TaskPayload extends Task {
 
 	@Override
 	public void keyPressed(KeyEvent e) {
-		char c = e.getKeyChar();
 		if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE && !this.typedString.isEmpty()) {
 			this.typedString = this.typedString.substring(0, this.typedString.length() - 1);
 		// Can't type past the end of the payload (keeps every typed character on a laid-out slot)
-		} else if (c >= 32 && c <= 126 && this.typedString.length() < this.payloadString.length()) {
-			this.typedString += c;
+		} else if (e.getKeyChar() >= 32 && e.getKeyChar() <= 126 && this.typedString.length() < this.payloadString.length()) {
+			this.typedString += e.getKeyChar();
 		}
 	}
 
+	@Override
 	public void update() {
 		int correctCount = 0;
 		int limit = Math.min(this.typedString.length(), this.payloadString.length());
@@ -166,12 +161,10 @@ public class TaskPayload extends Task {
 			}
 		}
 		this.completion = (double)correctCount / this.payloadString.length();
-
-		if (this.typedString.equals(this.payloadString)) {
-			this.end();
-		}
+		super.update();
 	}
 
+	@Override
 	public void render(Graphics2D g, int x, int y) {
 		int lineHeight = Text.getHeight();
 		int charWidth = Text.getWidth();
@@ -197,7 +190,7 @@ public class TaskPayload extends Task {
 		}
 
 		// Blinking cursor
-		if ((Time.elapsed / 500L) % 2 == 0) {
+		if (this.parentWindow.isActive && (Time.elapsed / 500L) % 2 == 0) {
 			index = this.typedString.length();
 			g.setColor(GameColor.WHITE);
 			g.fillRect(x + this.colOf[index] * charWidth, y + this.rowOf[index] * lineHeight + lineHeight - 1, charWidth - 1, 1);
