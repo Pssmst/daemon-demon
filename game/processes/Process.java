@@ -329,7 +329,7 @@ public abstract class Process {
 
 	// Randomly choose process types (I got this code from the internet)
 	private static final List<Supplier<Process>> TYPES = List.of(
-		ProcessDev::new,
+		//ProcessDev::new,
 		ProcessBuild::new,
 		ProcessDefrag::new,
 		ProcessMake::new,

@@ -18,7 +18,7 @@ public class TaskRoute extends Task {
 	private final int ROWS = 6;
 	private final int NODE_SIZE = 15;
 
-	private final double DEAD_CHANCE = Rand.randDouble(0.65, 0.75);
+	private final double DEAD_CHANCE = 0.7;
 	private final int MAX_TANGLE_SPAN = 2;
 	private final int TANGLES_PER_COL = 3;
 	private final int MAX_OFFSET_Y = 3;
@@ -44,8 +44,9 @@ public class TaskRoute extends Task {
 
 	public TaskRoute(String description, int COLS) {
 		super("route", description);
+		this.guide = "Use WASD or ↑←↓→ to move a packet between nodes to reach a server. ← and → changes columns. ↑ and ↓ changes rows.";
+		
 		this.COLS = COLS;
-
 		this.dead = new boolean[ROWS][COLS];
 		this.rightTarget = new int[ROWS][COLS - 1];
 		this.leftTarget = new int[ROWS][COLS];

@@ -28,10 +28,12 @@ public class Text {
 		}
 	}
 
-	// Getters for height and width
+	// Size
 	public static int getSize() {
 		return FONT_SIZE;
 	}
+
+	// Height
 	public static int getHeight() {
 		return FONT_HEIGHT;
 	}
@@ -39,14 +41,14 @@ public class Text {
 		return FONT_HEIGHT * numLines;
 	}
 	public static int getHeight(String str) {
-		int index;
-		int lines = 1;
-		for (index = 0; index < str.length(); index++) {
-			if (str.charAt(index) == '\n') lines++;
-		}
-		return FONT_HEIGHT * lines;
+		return getHeight(str, Integer.MAX_VALUE);
+	}
+	public static int getHeight(String str, int wrap) {
+		if (str == null || str.isEmpty()) return FONT_HEIGHT;
+		return FONT_HEIGHT * wrapText(str, wrap).size();
 	}
 
+	// Width
 	public static int getWidth() {
 		return FONT_WIDTH;
 	}
@@ -54,8 +56,12 @@ public class Text {
 		return FONT_WIDTH * numLines;
 	}
 	public static int getWidth(String str) {
+		return getWidth(str, Integer.MAX_VALUE);
+	}
+	public static int getWidth(String str, int wrap) {
+		if (str == null || str.isEmpty()) return 0;
 		int longest = 0;
-		for (String line : str.split("\n")) {
+		for (String line : wrapText(str, wrap)) {
 			longest = Math.max(longest, line.length());
 		}
 		return FONT_WIDTH * longest;

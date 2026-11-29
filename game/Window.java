@@ -268,6 +268,28 @@ public class Window extends GameObject {
 		// Draw task
 		if (this.childTask != null) {
 			this.childTask.render(g, taskX(), taskY());
+
+			// Draw help icon
+			int diameter = this.headerHeight - 5;
+			int left = this.x + this.width - this.headerHeight + 2;
+			int top = this.y + 2;
+			int wrap = 15;
+
+			// If mouse hovering over this guy
+			if (OS.mouseCollides(left, top, diameter, diameter)) {
+				g.setColor(GameColor.transparentize(GameColor.BLACK, 0.666666));
+				g.fillRect(this.x + this.width + 1, this.y, Text.getWidth(this.childTask.guide, wrap) + 2, Text.getHeight(this.childTask.guide, wrap) + 2);
+				Text.drawText(g, this.childTask.guide, this.x + this.width + 3, this.y + 1, GameColor.WHITE, wrap);
+				g.setColor(GameColor.DCYAN);
+				OS.cursorMode = 0;
+			}
+			else {
+				g.setColor(GameColor.BLUE);
+			}
+			g.drawOval(left, top, diameter, diameter);
+			g.fillOval(left, top, diameter, diameter);
+			g.setColor(GameColor.WHITE);
+			Text.drawText(g, "?", left + diameter/2 - Text.getWidth()/2 + 1, top + diameter/2 - Text.getHeight()/2);
 		}
     }
 	public int taskX() {
@@ -281,7 +303,6 @@ public class Window extends GameObject {
 		if (OS.activeWindow == this) {
 			OS.activeWindow = null;
 		}
-
 		int windowIndex;
 		for (windowIndex = 0; windowIndex < OS.desk.windows.size(); windowIndex++) {
 			if (OS.desk.windows.get(windowIndex) == this) {

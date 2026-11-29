@@ -30,6 +30,8 @@ public class TaskSort extends Task {
 	
 	public TaskSort(String description, int numItems) {
 		super("sort", description);
+		this.guide = "Use A/D or ←/→ to move between items in the array. Press Enter or Space to hold the item, then press again to place the item. Sort the items from smallest to largest.";
+
 		this.hoveredIndex = 0;
 		this.heldIndex = -1;
 

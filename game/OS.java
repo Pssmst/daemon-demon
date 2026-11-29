@@ -63,8 +63,8 @@ public class OS extends Game {
 		OS.isGameOver = false;
 
 		OS.delayTimerMultiplier = 0.96;
-		OS.delayTimerMin = 12;
-		OS.delayTimerMax = 17;
+		OS.delayTimerMin = 15;
+		OS.delayTimerMax = 19;
 
 		OS.processes = new ArrayList<>();
 		OS.ramTray = new RAMTray(OS.padding, Text.getHeight()+1 + OS.padding);
@@ -208,7 +208,7 @@ public class OS extends Game {
 		g.setColor(GameColor.WHITE);
 		g.drawLine(0, Text.getHeight(), Game.gameDim.width, Text.getHeight());
 		Text.drawText(g, String.format(
-			"Day %d │ %.2fs │ %d₿ │ %s☼",
+			"Day %d │ %.2fs │ ₿%d │ ☼%s",
 			State.day, Time.elapsed / 1000.0, OS.points, OS.crashes
 		), 0, 0);
 
@@ -241,7 +241,10 @@ public class OS extends Game {
 		g.setFont(Text.font);
 
 		if (OS.isGameOver) {
-			String str = String.format("Game over!\n\nPoints: %d₿\nSurvived %.2f seconds\nLast PID: %d", OS.gameOverPoints, OS.gameOverElapsed / 1000.0, OS.gameOverId);
+			String str = String.format(
+				"Game over!\n\nPoints: ₿%d\nUptime: %.2f seconds\nLast PID: %d",
+				OS.gameOverPoints, OS.gameOverElapsed / 1000.0, OS.gameOverId
+			);
 			g.setColor(GameColor.WHITE);
 			Text.drawText(g, str, Game.gameDim.width/2 - Text.getWidth(str)/2, Game.gameDim.height/2 - Text.getHeight(str)/2);
 		}
@@ -512,7 +515,7 @@ public class OS extends Game {
 	}
 
 	public static void main(String[] args) {
-		OS game = new OS("Daemon Demon", 640, 360, 3);
+		OS game = new OS("Daemon Demon", 640, 360, 2);
 		game.start();
 	}
 }

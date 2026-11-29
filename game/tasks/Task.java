@@ -14,6 +14,7 @@ import java.awt.event.MouseWheelEvent;
 public abstract class Task {
 	public String name;
 	public String description;
+	public String guide;
 	public boolean isActive;
 	public Stack parentStack;
 	public double completion;

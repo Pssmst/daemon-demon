@@ -43,6 +43,8 @@ public class TaskPayload extends Task {
 			case 2 -> "Encrypt the payload";
 			default -> "error";
 		});
+		this.guide = "Type the string to encrypt data. \"|\" is a vertical bar";
+		
 		this.mode = mode;
 		this.payloadString = generatePayload(numWords + Rand.randInt(-1, 2));
 	}

@@ -70,11 +70,22 @@ public class RAMTray extends GameObject {
 		for (row = 0; row < this.grid.length; row++) {
 			for (col = 0; col < this.grid[0].length; col++) {
 				segment = this.grid[row][col];
+				
 				if (segment != null) {
 					tileX = this.x + this.segmentSize * col;
 					tileY = this.y + this.segmentSize * row;
-					segment.isHoveredRAM = (OS.stackAtCursor == null && Time.trackHover(segment.isHoveredRAM, OS.mouseCollides(tileX, tileY, this.segmentSize, this.segmentSize)));
-					segment.drawOutline = (segment.isHoveredRAM || (!segment.isHeap && ((Stack)segment).isInCPU) && ((Stack)segment).parentLogicalProcessor.isHovered && OS.stackAtCursor == null);
+
+					segment.isHoveredRAM = (
+						OS.stackAtCursor == null
+						&& Time.trackHover(segment.isHoveredRAM, OS.mouseCollides(tileX, tileY, this.segmentSize, this.segmentSize))
+					);
+
+					segment.drawOutline = (
+						segment.isHoveredRAM || (!segment.isHeap && ((Stack)segment).isInCPU)
+						&& ((Stack)segment).parentLogicalProcessor != null
+						&& ((Stack)segment).parentLogicalProcessor.isHovered
+						&& OS.stackAtCursor == null
+					);
 				}
 			}
 		}
