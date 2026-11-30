@@ -1,16 +1,15 @@
 package game;
 
-import java.awt.Graphics2D;
-
 import game.processes.Process;
+import java.awt.Graphics2D;
 
 public class RAMTray extends GameObject {
 	public int maxSize = 148;
 	public int segmentSize;
 	public Segment[][] grid;
 	
-	public RAMTray(int x, int y) {
-		super(x,y);
+	public RAMTray() {
+		super(OS.PADDING, Text.getHeight()+1 + OS.PADDING);
 	}
 
 	public void init() {

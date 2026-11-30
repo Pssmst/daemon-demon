@@ -22,6 +22,8 @@ public class Time {
 	}
 
 	public static void update() {
+		if (OS.isPaused) return;
+
 		long now = System.nanoTime();
 		Time.deltaTime = Math.min((now - lastNanoTime) / 1000000000.0, 0.1);
 		Time.lastNanoTime = now;

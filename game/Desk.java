@@ -152,6 +152,7 @@ public class Desk extends GameObject {
 				}
 			}
 		}
+		// TODO: Line below causes errors
 		for (Window window : this.windows) {
 			window.render(g);
 		}

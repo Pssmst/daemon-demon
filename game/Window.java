@@ -1,10 +1,9 @@
 package game;
 
-import java.awt.Color;
-import java.awt.Graphics2D;
-
 import game.processes.Process;
 import game.tasks.Task;
+import java.awt.Color;
+import java.awt.Graphics2D;
 
 public class Window extends GameObject {
 	// Header's bottom pixel line and Content's top pixel line are shared (so 3+3 nets a total Window height of 5)
@@ -204,7 +203,7 @@ public class Window extends GameObject {
 			this.y = OS.clampInt(OS.desk.y + 1, OS.mouseY - this.dragOffsetY, OS.desk.y + OS.desk.height - this.height);
 		}
 		if (this.expires) {
-			this.expiration += 0.06 * Time.dt();
+			this.expiration += OS.expirationSpeed * Time.dt();
 			if (this.expiration >= 1.0) {
 				this.destroy();
 				OS.crashes++;

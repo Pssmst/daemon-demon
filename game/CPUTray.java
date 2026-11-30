@@ -5,8 +5,8 @@ import java.awt.Graphics2D;
 public class CPUTray extends GameObject {
 	public Core[] cores;
 
-	public CPUTray(int x, int y) {
-		super(x, y);
+	public CPUTray() {
+		super(OS.PADDING, Text.getHeight()+1 + OS.PADDING + OS.ramTray.maxSize + OS.PADDING);
 	}
 	public void init() {
 		int index;

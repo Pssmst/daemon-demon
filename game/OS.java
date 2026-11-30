@@ -1,5 +1,9 @@
 package game;
 
+import game.menus.GameOverMenu;
+import game.menus.PauseMenu;
+import game.menus.StartMenu;
+import game.processes.Process;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
@@ -9,9 +13,6 @@ import java.awt.geom.QuadCurve2D;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HexFormat;
-
-import game.menus.PauseMenu;
-import game.processes.Process;
 
 public class OS extends Game {
 	private static final long serialVersionUID = -7523847267503799375L;
@@ -32,58 +33,77 @@ public class OS extends Game {
 	private final int[][] POLY_CURSOR = { {0,10,5,4,0}, {-1,9,9,8,12}, {1,8,5,4,1}, {1,8,8,7,10} };
 	private final int[][] POLY_MOVE = { {-1,2,2,7,7,2,2,-1,-1,-6,-6,-1}, {-6,-6,-1,-1,2,2,7,7,2,2,-1,-1}, {0,1,1,6,6,1,1,0,0,-5,-5,0}, {-5,-5,0,0,1,1,6,6,1,1,0,0} };
 
+	// Meta
+	public static boolean canInit;
+	public static boolean isInStart;
+	public static boolean isPaused;
+	public static boolean isGameOver;
+
 	// Game
-	public static int lastValidId;
 	public static int id;
 	public static int points;
 	public static int crashes;
 
-	// Game over
-	public static boolean isGameOver;
-	public static long gameOverElapsed;
-	public static int gameOverId;
-	public static int gameOverPoints;
+	// Top level game
+	public static Window activeWindow;
+	public static ArrayList<Process> processes;
 
 	// New process requests
 	public static double delayUntilNextProcessRequest;
 	public static double delayTimerMultiplier;
 	public static double delayTimerMin;
 	public static double delayTimerMax;
+	public static double expirationSpeed;
 	
-	// Top level
-	public static Window activeWindow;
-	public static ArrayList<Process> processes;
+	// UI objects
+	public static StartMenu startMenu;
+	public static PauseMenu pauseMenu;
+	public static GameOverMenu gameOverMenu;
 
+	// Game objects
 	public static RAMTray ramTray;
 	public static CPUTray cpuTray;
 	public static Desk desk;
-	public static PauseMenu pauseMenu;
 
 	public OS(String name, int width, int height, int scale) {
 		super(name, width, height, scale);
-		OS.id = 400;
-		OS.lastValidId = 400;
-		OS.points = 0;
-		OS.crashes = 0;
+		State.load();
+		GameColor.setTheme();
+
+		OS.canInit = false;
+		OS.isInStart = true;
+		OS.isPaused = true;
 		OS.isGameOver = false;
 
-		OS.delayTimerMultiplier = 0.96;
-		OS.delayTimerMin = 15;
-		OS.delayTimerMax = 19;
+		OS.startMenu = new StartMenu();
+		OS.pauseMenu = new PauseMenu();
+		OS.gameOverMenu = new GameOverMenu();
 
 		OS.processes = new ArrayList<>();
-		OS.ramTray = new RAMTray(OS.PADDING, Text.getHeight()+1 + OS.PADDING);
-		OS.cpuTray = new CPUTray(OS.PADDING, Text.getHeight()+1 + OS.PADDING + OS.ramTray.maxSize + OS.PADDING);
+		
+		OS.ramTray = new RAMTray();
+		OS.cpuTray = new CPUTray();
 		OS.desk = new Desk();
-
-		Time.reset();
 	}
 
 	@Override
 	public void init() {
-		State.load();
-		GameColor.setTheme();
+		Time.reset();
 
+		OS.isPaused = false;
+		OS.isGameOver = false;
+
+		OS.id = 400;
+		OS.points = 0;
+		OS.crashes = 0;
+
+		OS.delayTimerMultiplier = 0.96;
+		OS.delayTimerMin = 15;
+		OS.delayTimerMax = 19;
+		OS.expirationSpeed = 0.055;
+
+		OS.processes.clear();
+		
 		OS.ramTray.init();
 		OS.cpuTray.init();
 		OS.desk.init();
@@ -93,8 +113,8 @@ public class OS extends Game {
 
 	public static void setDelayUntilNextProcessRequest() {
 		OS.delayUntilNextProcessRequest = Rand.randDouble(OS.delayTimerMin, OS.delayTimerMax);
-		OS.delayTimerMin *= OS.delayTimerMultiplier;
-		OS.delayTimerMax *= OS.delayTimerMultiplier;
+		OS.delayTimerMin = Math.max(.5, OS.delayTimerMin * OS.delayTimerMultiplier);
+		OS.delayTimerMax *= Math.max(.5, OS.delayTimerMax * OS.delayTimerMultiplier);
 	}
 
 	public static void changeTheme(int step) {
@@ -118,19 +138,27 @@ public class OS extends Game {
 
 	@Override
 	public void update() {
-		OS.cursorMode = 0;
+		if (OS.canInit) {
+			OS.canInit = false;
+			OS.isInStart = false;
+			init();
+		}
+
 		Time.update();
 
+		OS.cursorMode = 0;
 		OS.mouseX = getMouseX();
 		OS.mouseY = getMouseY();
 
 		// Tick down timer to generate new process request
-		OS.delayUntilNextProcessRequest -= Time.dt();
-		if (OS.delayUntilNextProcessRequest <= 0) {
-			OS.setDelayUntilNextProcessRequest();
-			OS.desk.newProcessRequest();
+		if (!OS.isPaused) {
+			OS.delayUntilNextProcessRequest -= Time.dt();
+			if (OS.delayUntilNextProcessRequest <= 0) {
+				OS.setDelayUntilNextProcessRequest();
+				OS.desk.newProcessRequest();
+			}
 		}
-
+		
 		// Scale the process at the cursor in relation to how close it is to the RAM tray
 		if (OS.processAtCursor != null) {
 			int ramTrayRightX = OS.ramTray.x + OS.ramTray.width;
@@ -140,32 +168,98 @@ public class OS extends Game {
 			OS.processAtCursor.setSizes((int)(OS.processAtCursor.initialSegmentSize + (OS.ramTray.segmentSize - OS.processAtCursor.initialSegmentSize) * closenessToRamTray));
 		}
 
-		OS.ramTray.update();
-		OS.cpuTray.update();
-		OS.desk.update();
+		OS.startMenu.update();
+		OS.pauseMenu.update();
+		OS.gameOverMenu.update();
+
+		if (!OS.isInStart && !OS.isGameOver) {
+			OS.ramTray.update();
+			OS.cpuTray.update();
+			OS.desk.update();
+		}
 
 		// Game over if a process request crashes 10 times
 		if (OS.crashes > 9 && !OS.isGameOver) {
 			OS.isGameOver = true;
-			this.shouldDrawCursor = false;
-			OS.gameOverElapsed = Time.elapsed;
-			OS.gameOverId = OS.id;
-			OS.gameOverPoints = OS.points;
+			OS.isPaused = true;
 		}
 	}
 
-	public void renderGame(Graphics2D g) {
-		// Draw GameObjects
+	public void renderGameObjects(Graphics2D g) {
 		OS.ramTray.render(g);
 		OS.cpuTray.render(g);
 		OS.desk.render(g);
+	}
 
-		// Draw process at cursor
+	public void renderSystemDetails(Graphics2D g) {
+		g.setColor(GameColor.BLACK);
+		g.fillRect(0, 0, Game.gameDim.width, Text.getHeight());
+
+		// Render top text
+		Text.drawText(g, String.format(
+			"Day %d │ %.2fs │ ₿%d │ ☼%s",
+			State.day, Time.elapsed / 1000.0, OS.points, OS.crashes
+		), 0, 0, GameColor.WHITE);
+
+		// Render color palette
+		int colorIndex = 0;
+		int a;
+		int b;
+		int colorRectWidth = 8;
+		int colorRectHeight = Math.ceilDiv(Text.getHeight(), 2);
+		int paletteX = Game.gameDim.width - colorRectWidth * 8;
+		Color[] palette = GameColor.currentPalette();
+
+		for (a = 0; a < 2; a++) {
+			for (b = 0; b < 8; b++) {
+				g.setColor(palette[colorIndex]);
+				g.fillRect(paletteX + b * colorRectWidth, a * colorRectHeight, colorRectWidth, colorRectHeight);
+				colorIndex++;
+			}
+		}
+		Text.drawText(g, GameColor.currentThemeName, paletteX - Text.getWidth(GameColor.currentThemeName) - Text.getWidth()/2, 0);
+
+		g.setColor(GameColor.WHITE);
+		g.drawLine(0, Text.getHeight(), Game.gameDim.width, Text.getHeight());
+	}
+
+	public void renderProcessInfo(Graphics2D g) {
+		String processInfoStr;
+		String fullProcessInfoStr;
+		for (Process process : OS.processes) {
+			for (Segment segment : process.segments) {
+				if (!segment.drawOutline) continue;
+
+				processInfoStr = (segment.isHeap
+					? "HEAP\n" + segment.parentProcess.toString1()
+					: String.format("STACK (%s)\n%s\nTID: %s", ((Stack)segment).task.name, segment.parentProcess.toString1(), ((Stack)segment).tid)
+				);
+				fullProcessInfoStr = processInfoStr + "\n" + segment.parentProcess.toString2();
+
+				g.setColor(GameColor.transparentize(GameColor.BLACK, 0.5));
+				g.fillRect(OS.mouseX + 15, OS.mouseY + 15, Text.getWidth(fullProcessInfoStr), Text.getHeight(fullProcessInfoStr));
+				Text.drawText(g, segment.parentProcess.toString2(), OS.mouseX + 15,
+					Text.drawText(g, processInfoStr, OS.mouseX + 15, OS.mouseY + 15, segment.parentProcess.color),
+				segment.parentProcess.dColor);
+			}
+		}
+	}
+
+	public void renderUIObjects(Graphics2D g) {
+		OS.startMenu.render(g);
+		OS.pauseMenu.render(g);
+		OS.gameOverMenu.render(g);
+	}
+
+	public void renderCursor(Graphics2D g) {
+		if (!this.shouldDrawCursor) return;
+
+		// Render process at cursor
 		if (OS.processAtCursor != null) {
 			OS.processAtCursor.render(g, OS.mouseX - OS.processAtCursor.segmentSize / 2, OS.mouseY - OS.processAtCursor.segmentSize / 2);
 		}
 
-		// Draw stack at cursor (curve)
+		// Render stack at cursor
 		int index;
 		Stack stack;
 		float x1;
@@ -190,93 +284,36 @@ public class OS extends Game {
 			}
 		}
 
-		// Draw color palette
-		g.setColor(GameColor.BLACK);
-		g.fillRect(0, 0, Game.gameDim.width, Text.getHeight());
-		int colorIndex = 0;
-		int a;
-		int b;
-		int colorRectWidth = 8;
-		int colorRectHeight = Math.ceilDiv(Text.getHeight(), 2);
-		int paletteX = Game.gameDim.width - colorRectWidth * 8;
-		Color[] palette = GameColor.currentPalette();
-		for (a = 0; a < 2; a++) {
-			for (b = 0; b < 8; b++) {
-				g.setColor(palette[colorIndex]);
-				g.fillRect(paletteX + b * colorRectWidth, a * colorRectHeight, colorRectWidth, colorRectHeight);
-				colorIndex++;
-			}
+		// Render cursor
+		g.translate(OS.mouseX, OS.mouseY);
+		switch (OS.cursorMode) {
+			case 0:
+				g.setColor(GameColor.WHITE);
+				g.fillPolygon(POLY_CURSOR[0], POLY_CURSOR[1], 5);
+				g.setColor(GameColor.BLACK);
+				g.fillPolygon(POLY_CURSOR[2], POLY_CURSOR[3], 5);
+				break;
+			case 1:
+				g.setColor(GameColor.WHITE);
+				g.fillPolygon(POLY_MOVE[0], POLY_MOVE[1], POLY_MOVE[0].length);
+				g.setColor(GameColor.BLACK);
+				g.fillPolygon(POLY_MOVE[2], POLY_MOVE[3], POLY_MOVE[2].length);
+				break;
 		}
-		Text.drawText(g, GameColor.currentThemeName, paletteX - Text.getWidth(GameColor.currentThemeName) - Text.getWidth()/2, 0);
-
-		// Draw system details
-		g.setColor(GameColor.WHITE);
-		g.drawLine(0, Text.getHeight(), Game.gameDim.width, Text.getHeight());
-		Text.drawText(g, String.format(
-			"Day %d │ %.2fs │ ₿%d │ ☼%s",
-			State.day, Time.elapsed / 1000.0, OS.points, OS.crashes
-		), 0, 0);
-
-		// Draw process info
-		String processInfoStr;
-		String fullProcessInfoStr;
-		for (Process process : OS.processes) {
-			for (Segment segment : process.segments) {
-				if (!segment.drawOutline) continue;
-
-				processInfoStr = (segment.isHeap
-					? "HEAP\n" + segment.parentProcess.toString1()
-					: String.format("STACK (%s)\n%s\nTID: %s", ((Stack)segment).task.name, segment.parentProcess.toString1(), ((Stack)segment).tid)
-				);
-				fullProcessInfoStr = processInfoStr + "\n" + segment.parentProcess.toString2();
-
-				g.setColor(GameColor.transparentize(GameColor.BLACK, 0.5));
-				g.fillRect(OS.mouseX + 15, OS.mouseY + 15, Text.getWidth(fullProcessInfoStr), Text.getHeight(fullProcessInfoStr));
-				Text.drawText(g,
-					segment.parentProcess.toString2(), OS.mouseX + 15,
-						Text.drawText(g, processInfoStr, OS.mouseX + 15, OS.mouseY + 15, segment.parentProcess.color),
-					segment.parentProcess.dColor
-				);
-			}
-		}
+		g.translate(-OS.mouseX, -OS.mouseY);
 	}
 
 	@Override
 	public void render(Graphics2D g) {
 		g.setFont(Text.font);
 
-		if (OS.isGameOver) {
-			String str = String.format(
-				"Game over!\n\nPoints: ₿%d\nUptime: %.2f seconds\nLast PID: %d",
-				OS.gameOverPoints, OS.gameOverElapsed / 1000.0, OS.gameOverId
-			);
-			g.setColor(GameColor.WHITE);
-			Text.drawText(g, str, Game.gameDim.width/2 - Text.getWidth(str)/2, Game.gameDim.height/2 - Text.getHeight(str)/2);
+		if (!OS.isInStart && !OS.isGameOver) {
+			renderGameObjects(g);
+			renderSystemDetails(g);
+			renderProcessInfo(g);
 		}
-		else {
-			renderGame(g);
-		}
-
-		// Draw cursor
-		if (this.shouldDrawCursor) {
-			g.translate(OS.mouseX, OS.mouseY);
-
-			switch (OS.cursorMode) {
-				case 0:
-					g.setColor(GameColor.WHITE);
-					g.fillPolygon(POLY_CURSOR[0], POLY_CURSOR[1], 5);
-					g.setColor(GameColor.BLACK);
-					g.fillPolygon(POLY_CURSOR[2], POLY_CURSOR[3], 5);
-					break;
-				case 1:
-					g.setColor(GameColor.WHITE);
-					g.fillPolygon(POLY_MOVE[0], POLY_MOVE[1], POLY_MOVE[0].length);
-					g.setColor(GameColor.BLACK);
-					g.fillPolygon(POLY_MOVE[2], POLY_MOVE[3], POLY_MOVE[2].length);
-					break;
-			}
-			g.translate(-OS.mouseX, -OS.mouseY);
-		}
+		renderUIObjects(g);
+		renderCursor(g);
 	}
 
 	@Override
@@ -387,6 +424,8 @@ public class OS extends Game {
 				return;
 			}
 
+			if (OS.isInStart) return;
+
 			// If clicked in CPU, begin task
 			for (Core core : OS.cpuTray.cores) {
 				for (index = 0; index < core.logicalProcessors.length; index++) {
@@ -400,7 +439,9 @@ public class OS extends Game {
 	}
 	@Override
 	public void mouseClicked(MouseEvent e) {
-		//System.out.printf("Mouse Clicked: %s %s\n", OS.mouseX, OS.mouseY);
+		OS.pauseMenu.click();
+		OS.startMenu.click();
+		OS.gameOverMenu.click();
 	}
 	@Override
 	public void mouseEntered(MouseEvent e) {
@@ -434,9 +475,8 @@ public class OS extends Game {
 	public void keyPressed(KeyEvent e) {
 		int keyCode = e.getKeyCode();
 
-		if (keyCode == KeyEvent.VK_ESCAPE && Game.isFullscreen) {
-			System.out.println("D");
-			System.exit(0);
+		if (keyCode == KeyEvent.VK_ESCAPE) {
+			OS.isPaused = !OS.isPaused;
 		}
 
 		// If in task

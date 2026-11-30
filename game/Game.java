@@ -174,16 +174,15 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	}
 
 	public final void start() {
-		this.init();
-		this.running = true;
-		this.gameLoop = new Thread(this);
-		this.gameLoop.start();
-
 		if (Game.isFullscreen) {
 			GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().setFullScreenWindow(this.window);
 		} else {
 			this.window.setVisible(true);
 		}
 		this.requestFocus();
+
+		this.running = true;
+		this.gameLoop = new Thread(this);
+		this.gameLoop.start();
 	}
 }
