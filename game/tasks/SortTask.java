@@ -14,7 +14,7 @@ UPGRADES
 	Quick sort
 	Quantum sort (direct placement)
 */
-public class TaskSort extends Task {
+public class SortTask extends Task {
 	private final int MAX_HEIGHT = 50;
 	private final int ITEM_SIZE = 10;
 	private final int ITEM_X_GAP = 5;
@@ -28,7 +28,7 @@ public class TaskSort extends Task {
 	private int numCorrect;
 	private boolean[] correctItems;
 	
-	public TaskSort(String description, int numItems) {
+	public SortTask(String description, int numItems) {
 		super("sort", description);
 		this.guide = "Use A/D or ←/→ to move between items in the array. Press Enter or Space to hold the item, then press again to place the item. Sort the items from smallest to largest.";
 

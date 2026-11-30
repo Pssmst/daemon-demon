@@ -330,15 +330,15 @@ public abstract class Process {
 	// Randomly choose process types (I got this code from the internet)
 	private static final List<Supplier<Process>> TYPES = List.of(
 		//ProcessDev::new,
-		ProcessBuild::new,
-		ProcessDefrag::new,
-		ProcessMake::new,
-		ProcessPing::new,
-		ProcessRoute::new,
-		ProcessRsync::new,
-		ProcessSort::new,
-		ProcessSSH::new,
-		ProcessTrace::new
+		BuildProcess::new,
+		DefragProcess::new,
+		MakeProcess::new,
+		PingProcess::new,
+		RouteProcess::new,
+		RsyncProcess::new,
+		SortProcess::new,
+		SSHProcess::new,
+		TraceProcess::new
 	);
 	public static Process makeRandomProcess() {
 		return TYPES.get(Rand.randInt(0, TYPES.size() - 1)).get();

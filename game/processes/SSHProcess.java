@@ -2,16 +2,16 @@ package game.processes;
 
 import game.tasks.*;
 
-public class ProcessSSH extends Process {
-	public ProcessSSH() {
+public class SSHProcess extends Process {
+	public SSHProcess() {
 		this.name = "ssh";
 	}
 
 	@Override
 	public Task[] getTasks() {
 		return new Task[] {
-			new TaskRoute("Tunnel into the remote host"),
-			new TaskPayload(2, 5),
+			new RouteTask("Tunnel into the remote host"),
+			new PayloadTask(2, 5),
 		};
 	}
 }

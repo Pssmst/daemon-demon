@@ -2,15 +2,15 @@ package game.processes;
 
 import game.tasks.*;
 
-public class ProcessSort extends Process {
-	public ProcessSort() {
+public class SortProcess extends Process {
+	public SortProcess() {
 		this.name = "sort";
 	}
 
 	@Override
 	public Task[] getTasks() {
 		return new Task[] {
-			new TaskSort("Order the records by key", 9),
+			new SortTask("Order the records by key", 9),
 		};
 	}
 }

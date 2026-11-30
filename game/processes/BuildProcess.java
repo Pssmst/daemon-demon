@@ -2,15 +2,15 @@ package game.processes;
 
 import game.tasks.*;
 
-public class ProcessBuild extends Process {
-	public ProcessBuild() {
+public class BuildProcess extends Process {
+	public BuildProcess() {
 		this.name = "build";
 	}
 
 	@Override
 	public Task[] getTasks() {
 		return new Task[] {
-			new TaskPayload(1, 9),
+			new PayloadTask(1, 9),
 		};
 	}
 }

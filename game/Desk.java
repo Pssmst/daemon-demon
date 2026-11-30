@@ -30,7 +30,7 @@ public class Desk extends GameObject {
 		this.windows.clear();
 		this.requestedProcesses.clear();
 
-		this.width = Game.gameDim.width - (OS.ramTray.x + OS.ramTray.width + OS.padding) - 1;
+		this.width = Game.gameDim.width - (OS.ramTray.x + OS.ramTray.width + OS.PADDING) - 1;
 		this.height = Game.gameDim.height - Text.getHeight();
 		this.x = Game.gameDim.width - this.width;
 		this.y = Text.getHeight();

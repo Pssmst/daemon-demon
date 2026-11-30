@@ -2,16 +2,16 @@ package game.processes;
 
 import game.tasks.*;
 
-public class ProcessPing extends Process {
-	public ProcessPing() {
+public class PingProcess extends Process {
+	public PingProcess() {
 		this.name = "ping";
 	}
 
 	@Override
 	public Task[] getTasks() {
 		return new Task[] {
-			new TaskPayload(2, 7),
-			new TaskRoute("Route packet to server")
+			new PayloadTask(2, 7),
+			new RouteTask("Route packet to server")
 		};
 	}
 }

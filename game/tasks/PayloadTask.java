@@ -13,7 +13,7 @@ import java.awt.event.KeyEvent;
 UPGRADES
 	Autotyper: Gradually autocompletes the string from the right to the left
 */
-public class TaskPayload extends Task {
+public class PayloadTask extends Task {
 	private static final String[] BUILD_WORDS = {
 		"stdout", "echo", "print", "line", "text", "string", "buffer", "stream", "output", "format", "char", "byte", "quote", "label", "value", "status", "index", "count", "title", "debug", "trace", "log", "flush", "pipe", "ansi", "utf8", "tab", "null", "void", "done"
 	};
@@ -36,7 +36,7 @@ public class TaskPayload extends Task {
 	private int textRows;
 	private int byteCols;
 
-	public TaskPayload(int mode, int numWords) {
+	public PayloadTask(int mode, int numWords) {
 		super("payload", switch (mode) { // I didn't know you could embed a switch case like this
 			case 0 -> "Dev payload";
 			case 1 -> "Compile the program into raw data";

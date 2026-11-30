@@ -13,7 +13,7 @@ UPGRADES
 	Detangle:	Decreases MAX_TANGLE_SPAN and TANGLES_PER_COL
 	Align:		Decreases MAX_OFFSET_Y
 */
-public class TaskRoute extends Task {
+public class RouteTask extends Task {
 	private int COLS;
 	private final int ROWS = 6;
 	private final int NODE_SIZE = 15;
@@ -38,11 +38,11 @@ public class TaskRoute extends Task {
 	private int dropRow;
 	private double dropFlash;
 
-	public TaskRoute(String description) {
+	public RouteTask(String description) {
 		this(description, Rand.randInt(7, 8));
 	}
 
-	public TaskRoute(String description, int COLS) {
+	public RouteTask(String description, int COLS) {
 		super("route", description);
 		this.guide = "Use WASD or ↑←↓→ to move a packet between nodes to reach a server. ← and → changes columns. ↑ and ↓ changes rows.";
 		

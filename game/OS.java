@@ -10,23 +10,27 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HexFormat;
 
+import game.menus.PauseMenu;
 import game.processes.Process;
 
 public class OS extends Game {
 	private static final long serialVersionUID = -7523847267503799375L;
-	public static final int padding = 12;
-
 	public static final QuadCurve2D.Float curve = new QuadCurve2D.Float();
 
-	// Cursor (These are polygon coordinates)
-	public static int cursorMode;
-	private final int[][] POLY_CURSOR = { {0,10,5,4,0}, {-1,9,9,8,12}, {1,8,5,4,1}, {1,8,8,7,10} };
-	private final int[][] POLY_MOVE = { {-1,2,2,7,7,2,2,-1,-1,-6,-6,-1}, {-6,-6,-1,-1,2,2,7,7,2,2,-1,-1}, {0,1,1,6,6,1,1,0,0,-5,-5,0}, {-5,-5,0,0,1,1,6,6,1,1,0,0} };
+	public static final int PADDING = 12;
 
-	// Input
+	// Cursor
 	public static int mouseX;
 	public static int mouseY;
+
+	public static int cursorMode;
 	public boolean shouldDrawCursor;
+
+	public static Process processAtCursor;
+	public static Stack stackAtCursor;
+
+	private final int[][] POLY_CURSOR = { {0,10,5,4,0}, {-1,9,9,8,12}, {1,8,5,4,1}, {1,8,8,7,10} };
+	private final int[][] POLY_MOVE = { {-1,2,2,7,7,2,2,-1,-1,-6,-6,-1}, {-6,-6,-1,-1,2,2,7,7,2,2,-1,-1}, {0,1,1,6,6,1,1,0,0,-5,-5,0}, {-5,-5,0,0,1,1,6,6,1,1,0,0} };
 
 	// Game
 	public static int lastValidId;
@@ -34,25 +38,26 @@ public class OS extends Game {
 	public static int points;
 	public static int crashes;
 
+	// Game over
 	public static boolean isGameOver;
 	public static long gameOverElapsed;
 	public static int gameOverId;
 	public static int gameOverPoints;
 
+	// New process requests
 	public static double delayUntilNextProcessRequest;
 	public static double delayTimerMultiplier;
 	public static double delayTimerMin;
 	public static double delayTimerMax;
 	
+	// Top level
 	public static Window activeWindow;
-
 	public static ArrayList<Process> processes;
-	public static Process processAtCursor;
-	public static Stack stackAtCursor;
 
 	public static RAMTray ramTray;
 	public static CPUTray cpuTray;
 	public static Desk desk;
+	public static PauseMenu pauseMenu;
 
 	public OS(String name, int width, int height, int scale) {
 		super(name, width, height, scale);
@@ -67,8 +72,8 @@ public class OS extends Game {
 		OS.delayTimerMax = 19;
 
 		OS.processes = new ArrayList<>();
-		OS.ramTray = new RAMTray(OS.padding, Text.getHeight()+1 + OS.padding);
-		OS.cpuTray = new CPUTray(OS.padding, Text.getHeight()+1 + OS.padding + OS.ramTray.maxSize + OS.padding);
+		OS.ramTray = new RAMTray(OS.PADDING, Text.getHeight()+1 + OS.PADDING);
+		OS.cpuTray = new CPUTray(OS.PADDING, Text.getHeight()+1 + OS.PADDING + OS.ramTray.maxSize + OS.PADDING);
 		OS.desk = new Desk();
 
 		Time.reset();
@@ -427,7 +432,10 @@ public class OS extends Game {
 	// Keys
 	@Override
 	public void keyPressed(KeyEvent e) {
-		if (e.getKeyCode() == KeyEvent.VK_ESCAPE && Game.isFullscreen) {
+		int keyCode = e.getKeyCode();
+
+		if (keyCode == KeyEvent.VK_ESCAPE && Game.isFullscreen) {
+			System.out.println("D");
 			System.exit(0);
 		}
 
@@ -438,44 +446,44 @@ public class OS extends Game {
 		// If not in task
 		else {
 			// Change ram tray size
-			if (e.getKeyCode() == KeyEvent.VK_I) {
+			if (keyCode == KeyEvent.VK_I) {
 				OS.ramTray.resize(State.ramTrayCols, State.ramTrayRows - 1);
 			}
-			if (e.getKeyCode() == KeyEvent.VK_J) {
+			if (keyCode == KeyEvent.VK_J) {
 				OS.ramTray.resize(State.ramTrayCols - 1, State.ramTrayRows);
 			}
-			if (e.getKeyCode() == KeyEvent.VK_K) {
+			if (keyCode == KeyEvent.VK_K) {
 				OS.ramTray.resize(State.ramTrayCols, State.ramTrayRows + 1);
 			}
-			if (e.getKeyCode() == KeyEvent.VK_L) {
+			if (keyCode == KeyEvent.VK_L) {
 				OS.ramTray.resize(State.ramTrayCols + 1, State.ramTrayRows);
 			}
 
 			// Rotate process at cursor
 			if (OS.processAtCursor != null) {
-				if (e.getKeyCode() == KeyEvent.VK_Q) {
+				if (keyCode == KeyEvent.VK_Q) {
 					OS.processAtCursor.rotate(false);
 				}
-				if (e.getKeyCode() == KeyEvent.VK_E) {
+				if (keyCode == KeyEvent.VK_E) {
 					OS.processAtCursor.rotate(true);
 				}
 			}
 
 			// Change color theme
-			if (e.getKeyCode() == KeyEvent.VK_Z) {
+			if (keyCode == KeyEvent.VK_Z) {
 				OS.changeTheme(-1);
 			}
-			if (e.getKeyCode() == KeyEvent.VK_C) {
+			if (keyCode == KeyEvent.VK_C) {
 				OS.changeTheme(1);
 			}
 
 			// Toggle background
-			if (e.getKeyCode() == KeyEvent.VK_B) {
+			if (keyCode == KeyEvent.VK_B) {
 				OS.desk.showBackground = !OS.desk.showBackground;
 			}
 
 			// Save state
-			if (e.getKeyCode() == KeyEvent.VK_S) {
+			if (keyCode == KeyEvent.VK_S) {
 				System.out.println("Saved state");
 				State.save();
 			}
@@ -492,18 +500,6 @@ public class OS extends Game {
 	public static boolean mouseCollides(int x, int y, int width, int height) {
 		return ((OS.mouseX > x) && (OS.mouseX < x + width) && (OS.mouseY > y) && (OS.mouseY < y + height));
 	}
-
-	public static int clampInt(int min, int var, int max) {
-		return Math.max(min, Math.min(var, max));
-	}
-	public static double clampDouble(double min, double var, double max) {
-		return Math.max(min, Math.min(var, max));
-	}
-
-	public static String stringToByteString(String str) {
-		return HexFormat.ofDelimiter(" ").withUpperCase().formatHex(str.getBytes(StandardCharsets.UTF_8));
-	}
-
 	public static void setActiveWindow(Window activeWindow) {
 		for (Window window : OS.desk.windows) {
 			window.isActive = false;
@@ -512,6 +508,17 @@ public class OS extends Game {
 		if (activeWindow != null) {
 			activeWindow.isActive = true;
 		}
+	}
+
+	// Helpers
+	public static int clampInt(int min, int var, int max) {
+		return Math.max(min, Math.min(var, max));
+	}
+	public static double clampDouble(double min, double var, double max) {
+		return Math.max(min, Math.min(var, max));
+	}
+	public static String stringToByteString(String str) {
+		return HexFormat.ofDelimiter(" ").withUpperCase().formatHex(str.getBytes(StandardCharsets.UTF_8));
 	}
 
 	public static void main(String[] args) {
