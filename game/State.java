@@ -21,7 +21,7 @@ public class State {
 	public static void load() {
 		File file = new File(FILE_NAME);
 		if (!file.exists()) {
-			System.out.println("Data file not found");
+			System.out.println("Save file not found");
 			return;
 		}
 

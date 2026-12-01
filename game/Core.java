@@ -40,22 +40,22 @@ public class Core extends GameObject {
 		return false;
 	}
 
-    @Override
-    public void update() {
+	@Override
+	public void update() {
 		for (LogicalProcessor logicalProcessor : this.logicalProcessors) {
 			logicalProcessor.update();
 		}
-    }
+	}
 
-    @Override
-    public void render(Graphics2D g) {
+	@Override
+	public void render(Graphics2D g) {
 		g.setColor(GameColor.WHITE);
 		g.drawRect(this.x, this.y, this.width, this.height);
 
 		for (LogicalProcessor logicalProcessor : this.logicalProcessors) {
 			logicalProcessor.render(g);
 		}
-    }
+	}
 }
 /* In 2002, Intel introduced their "Hyper-Threading" CPU cores that had 2 logical processors rather than 1. Nowadays, the limit is even higher
 	f(x): Percent efficiency of 1 logical processor

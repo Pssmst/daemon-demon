@@ -10,8 +10,11 @@ import java.awt.Graphics2D;
 
 public class GameOverMenu extends Menu {
 	public GameOverMenu() {
+		int buttonWidth = 100;
+		int buttonHeight = 20;
+		
 		this.buttons = new Button[] {
-			new Button("Exit Game", 5, 5, 100, Text.getHeight() + 3, () -> {
+			new Button("Exit Game", Game.gameDim.width/2 - buttonWidth/2, 30, buttonWidth, buttonHeight, true, () -> {
 				System.exit(0);
 			})
 		};

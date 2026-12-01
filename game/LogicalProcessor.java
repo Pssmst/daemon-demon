@@ -18,13 +18,13 @@ public class LogicalProcessor extends GameObject {
 		this.id = id;
 	}
 
-    @Override
-    public void update() {
+	@Override
+	public void update() {
 		this.isHovered = Time.trackHover(this.isHovered, OS.mouseCollides(this.x, this.y, this.width, this.height));
-    }
+	}
 
-    @Override
-    public void render(Graphics2D g) {
+	@Override
+	public void render(Graphics2D g) {
 		Color color;
 		Color dColor;
 		int textX;
@@ -71,5 +71,5 @@ public class LogicalProcessor extends GameObject {
 			g.setColor(color);
 			g.fillRect(textX, barY, (int)(this.childStack.task.completion * barWidth), LogicalProcessor.barHeight);
 		}
-    }
+	}
 }

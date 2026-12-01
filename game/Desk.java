@@ -106,8 +106,8 @@ public class Desk extends GameObject {
 		return window;
 	}
 
-    @Override
-    public void update() {
+	@Override
+	public void update() {
 		Window window;
 		int index;
 		
@@ -131,10 +131,10 @@ public class Desk extends GameObject {
 				}
 			}
 		}
-    }
+	}
 
-    @Override
-    public void render(Graphics2D g) {
+	@Override
+	public void render(Graphics2D g) {
 		// Draw desk
 		if (this.showBackground) {
 			g.drawImage(this.background, this.x, this.y, null);
@@ -152,9 +152,8 @@ public class Desk extends GameObject {
 				}
 			}
 		}
-		// TODO: Line below causes errors
 		for (Window window : this.windows) {
 			window.render(g);
 		}
-    }
+	}
 }

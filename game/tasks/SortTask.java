@@ -3,7 +3,6 @@ package game.tasks;
 import game.GameColor;
 import game.Rand;
 import game.Text;
-
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 
@@ -189,7 +188,7 @@ public class SortTask extends Task {
 			
 			itemHeight = ITEM_SIZE/2 * this.items[index];
 			g.fillRect(x, y + MAX_HEIGHT - itemHeight - heldYOffset, ITEM_SIZE, itemHeight);
-			Text.drawText(g, ""+this.items[index], x, y + MAX_HEIGHT - heldYOffset);
+			Text.drawText(g, ""+this.items[index], x + ITEM_SIZE/2 - Text.getWidth()/2, y + MAX_HEIGHT - heldYOffset);
 
 			x += ITEM_SIZE + ITEM_X_GAP;
 		}

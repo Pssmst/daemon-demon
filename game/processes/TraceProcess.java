@@ -10,9 +10,9 @@ public class TraceProcess extends Process {
 	@Override
 	public Task[] getTasks() {
 		return new Task[] {
-			new RouteTask("Probe the first hop"),
-			new RouteTask("Probe the middle hop"),
-			new RouteTask("Probe the final hop"),
+			new RouteTask("Probe the first hop", 6),
+			new RouteTask("Probe the middle hop", 6),
+			new RouteTask("Probe the final hop", 6),
 		};
 	}
 }

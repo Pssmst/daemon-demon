@@ -196,13 +196,13 @@ public class Window extends GameObject {
 		this.dragOffsetY = mouseY - this.y;
 	}
 
-    @Override
-    public void update() {
+	@Override
+	public void update() {
 		if (this.isDragging) {
 			this.x = OS.clampInt(OS.desk.x + 1, OS.mouseX - this.dragOffsetX, OS.desk.x + OS.desk.width - this.width);
 			this.y = OS.clampInt(OS.desk.y + 1, OS.mouseY - this.dragOffsetY, OS.desk.y + OS.desk.height - this.height);
 		}
-		if (this.expires) {
+		if (this.expires && !OS.isPaused) {
 			this.expiration += OS.expirationSpeed * Time.dt();
 			if (this.expiration >= 1.0) {
 				this.destroy();
@@ -214,8 +214,8 @@ public class Window extends GameObject {
 		}
 	}
 
-    @Override
-    public void render(Graphics2D g) {
+	@Override
+	public void render(Graphics2D g) {
 		// Draw box shadow
 		g.setColor(GameColor.transparentize(GameColor.BLACK, 0.5));
 		g.fillRect(this.x + this.boxShadowThickness, this.y + this.boxShadowThickness, this.width, this.height);
@@ -290,7 +290,7 @@ public class Window extends GameObject {
 			g.setColor(GameColor.WHITE);
 			Text.drawText(g, "?", left + diameter/2 - Text.getWidth()/2 + 1, top + diameter/2 - Text.getHeight()/2);
 		}
-    }
+	}
 	public int taskX() {
 		return this.x + this.contentPadding + 2;
 	}

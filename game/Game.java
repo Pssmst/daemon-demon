@@ -18,6 +18,7 @@ import java.awt.event.MouseWheelListener;
 import java.awt.image.BufferedImage;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 public abstract class Game extends JPanel implements Runnable, MouseListener, MouseMotionListener, MouseWheelListener, KeyListener {
 	private static final long serialVersionUID = 1544878978114485164L;
@@ -163,26 +164,38 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	@Override
 	public void run() {
 		while (running) {
-			update();
+			// Update (now thread safe)
+			try {
+				SwingUtilities.invokeAndWait(() -> update());
+			} catch (Exception e) {
+				System.out.println("UPDATE ERROR");
+				e.printStackTrace();
+			}
+
+			// Repaint canvas
 			repaint();
+
+			// Wait a bit
 			try {
 				Thread.sleep(5);
 			} catch (InterruptedException e) {
+				System.out.println("SLEEP ERROR");
 				e.printStackTrace();
 			}
 		}
 	}
 
 	public final void start() {
+		this.init();
+		this.running = true;
+		this.gameLoop = new Thread(this);
+		this.gameLoop.start();
+
 		if (Game.isFullscreen) {
 			GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().setFullScreenWindow(this.window);
 		} else {
 			this.window.setVisible(true);
 		}
 		this.requestFocus();
-
-		this.running = true;
-		this.gameLoop = new Thread(this);
-		this.gameLoop.start();
 	}
 }

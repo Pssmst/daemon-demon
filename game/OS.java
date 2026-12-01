@@ -98,8 +98,8 @@ public class OS extends Game {
 		OS.crashes = 0;
 
 		OS.delayTimerMultiplier = 0.96;
-		OS.delayTimerMin = 15;
-		OS.delayTimerMax = 19;
+		OS.delayTimerMin = 15.0;
+		OS.delayTimerMax = 19.0;
 		OS.expirationSpeed = 0.055;
 
 		OS.processes.clear();
@@ -114,7 +114,7 @@ public class OS extends Game {
 	public static void setDelayUntilNextProcessRequest() {
 		OS.delayUntilNextProcessRequest = Rand.randDouble(OS.delayTimerMin, OS.delayTimerMax);
 		OS.delayTimerMin = Math.max(.5, OS.delayTimerMin * OS.delayTimerMultiplier);
-		OS.delayTimerMax *= Math.max(.5, OS.delayTimerMax * OS.delayTimerMultiplier);
+		OS.delayTimerMax = Math.max(.5, OS.delayTimerMax * OS.delayTimerMultiplier);
 	}
 
 	public static void changeTheme(int step) {
@@ -151,7 +151,7 @@ public class OS extends Game {
 		OS.mouseY = getMouseY();
 
 		// Tick down timer to generate new process request
-		if (!OS.isPaused) {
+		if (!OS.isInStart && !OS.isPaused) {
 			OS.delayUntilNextProcessRequest -= Time.dt();
 			if (OS.delayUntilNextProcessRequest <= 0) {
 				OS.setDelayUntilNextProcessRequest();
@@ -260,27 +260,20 @@ public class OS extends Game {
 		}
 
 		// Render stack at cursor
-		int index;
-		Stack stack;
 		float x1;
 		float y1;
 		float x2;
 		float y2;
 		if (OS.stackAtCursor != null) {
-			for (Process process : OS.processes) {
-				for (index = 1; index < process.segments.size(); index++) {
-					stack = (Stack)process.segments.get(index);
-					if (stack.tid == OS.stackAtCursor.tid) {
-						x1 = OS.ramTray.x + stack.ramX * OS.ramTray.segmentSize + OS.ramTray.segmentSize / 2.0f;
-						y1 = OS.ramTray.y + stack.ramY * OS.ramTray.segmentSize + OS.ramTray.segmentSize / 2.0f;
-						x2 = OS.mouseX;
-						y2 = OS.mouseY;
+			if (OS.stackAtCursor != null) {
+				x1 = OS.ramTray.x + OS.stackAtCursor.ramX * OS.ramTray.segmentSize + OS.ramTray.segmentSize / 2.0f;
+				y1 = OS.ramTray.y + OS.stackAtCursor.ramY * OS.ramTray.segmentSize + OS.ramTray.segmentSize / 2.0f;
+				x2 = OS.mouseX;
+				y2 = OS.mouseY;
 
-						g.setColor(GameColor.WHITE);
-						curve.setCurve(x1, y1, Math.max(x1, x2) + 30.0f, (y1 + y2) / 2.0f, x2, y2);
-						g.draw(curve);
-					}
-				}
+				g.setColor(GameColor.WHITE);
+				curve.setCurve(x1, y1, Math.max(x1, x2) + 30.0f, (y1 + y2) / 2.0f, x2, y2);
+				g.draw(curve);
 			}
 		}
 
@@ -400,7 +393,14 @@ public class OS extends Game {
 		
 		// Left click
 		if (e.getButton() == MouseEvent.BUTTON1) {
-
+			// Click UI buttons
+			if (OS.isInStart || OS.isPaused || OS.isGameOver) {
+				OS.pauseMenu.click();
+				OS.startMenu.click();
+				OS.gameOverMenu.click();
+				return;
+			}
+			
 			// Stop window dragging
 			for (Window window : OS.desk.windows) {
 				window.isDragging = false;
@@ -439,9 +439,7 @@ public class OS extends Game {
 	}
 	@Override
 	public void mouseClicked(MouseEvent e) {
-		OS.pauseMenu.click();
-		OS.startMenu.click();
-		OS.gameOverMenu.click();
+		// Do nothing because this method sucks
 	}
 	@Override
 	public void mouseEntered(MouseEvent e) {
@@ -452,6 +450,13 @@ public class OS extends Game {
 		this.shouldDrawCursor = false;
 	}
 
+	// Just in case the window initializes weird and the mouse isn't considered "entered"
+	@Override
+	public void mouseMoved(MouseEvent e) {
+		super.mouseMoved(e);
+		this.shouldDrawCursor = true;
+	}
+
 	@Override
 	public void mouseWheelMoved(MouseWheelEvent e) {
 		int notches = e.getWheelRotation();
@@ -460,13 +465,12 @@ public class OS extends Game {
 		if (OS.processAtCursor != null) {
 			if (notches < 0) {
 				OS.processAtCursor.rotate(true);
-			}
-			else if (notches > 0) {
+			} else if (notches > 0) {
 				OS.processAtCursor.rotate(false);
 			}
-			else if (OS.activeWindow != null && OS.activeWindow.childTask != null && OS.activeWindow.isHovered) {
-				OS.activeWindow.childTask.mouseWheelMoved(e);
-			}
+		}
+		else if (OS.activeWindow != null && OS.activeWindow.childTask != null && OS.activeWindow.isHovered) {
+			OS.activeWindow.childTask.mouseWheelMoved(e);
 		}
 	}
 
@@ -537,9 +541,15 @@ public class OS extends Game {
 	}
 	@Override public void keyTyped(KeyEvent e) {}
 
+	// Mouse hitbox
 	public static boolean mouseCollides(int x, int y, int width, int height) {
+		return mouseCollides(x, y, width, height, false);
+	}
+	public static boolean mouseCollides(int x, int y, int width, int height, boolean overridePause) {
+		if (OS.isPaused && !overridePause) return false;
 		return ((OS.mouseX > x) && (OS.mouseX < x + width) && (OS.mouseY > y) && (OS.mouseY < y + height));
 	}
+
 	public static void setActiveWindow(Window activeWindow) {
 		for (Window window : OS.desk.windows) {
 			window.isActive = false;
@@ -562,7 +572,7 @@ public class OS extends Game {
 	}
 
 	public static void main(String[] args) {
-		OS game = new OS("Daemon Demon", 640, 360, 2);
+		OS game = new OS("Daemon Demon", 640, 360, 3);
 		game.start();
 	}
 }

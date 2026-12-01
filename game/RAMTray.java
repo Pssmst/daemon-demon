@@ -18,9 +18,8 @@ public class RAMTray extends GameObject {
 	}
 
 	public boolean resize(int newCols, int newRows) {
-		if (newCols < 1 || newRows < 1) {
-			return false;
-		}
+		if (newCols < 2 || newRows < 2) return false;
+		
 		int row;
 		int col;
 		int oldRows = this.grid.length;
@@ -179,7 +178,7 @@ public class RAMTray extends GameObject {
 			&& this.grid[row][col] != null
 			&& this.grid[row][col].parentProcess == process;
 	}
-	// 																   Thickness expands OUT, not IN
+	//																   Thickness expands OUT, not IN
 	private void drawProcessOutline(Graphics2D g, Process process, int thickness) {
 		int tileX;
 		int tileY;

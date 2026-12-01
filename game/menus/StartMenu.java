@@ -8,16 +8,19 @@ import game.Text;
 import java.awt.Graphics2D;
 
 public class StartMenu extends Menu {
-    public StartMenu() {
+	public StartMenu() {
+		int buttonWidth = 100;
+		int buttonHeight = 20;
+
 		this.buttons = new Button[] {
-			new Button("Exit Game", 5, 5, 100, Text.getHeight() + 3, () -> {
-				System.exit(0);
-			}),
-			new Button("Start Game", 5, 30, 100, Text.getHeight() + 3, () -> {
+			new Button("Start Game", Game.gameDim.width/2 - buttonWidth/2, 40, buttonWidth, buttonHeight, true, () -> {
 				OS.canInit = true;
 			}),
+			new Button("Exit Game", Game.gameDim.width/2 - buttonWidth/2, 70, buttonWidth, buttonHeight, true, () -> {
+				System.exit(0);
+			})
 		};
-    }
+	}
 	
 	@Override
 	public void update() {
