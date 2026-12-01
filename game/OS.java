@@ -479,7 +479,12 @@ public class OS extends Game {
 	public void keyPressed(KeyEvent e) {
 		int keyCode = e.getKeyCode();
 
-		if (keyCode == KeyEvent.VK_ESCAPE) {
+		// Toggle fullscreen
+		if (keyCode == KeyEvent.VK_F || keyCode == KeyEvent.VK_F11) {
+			toggleFullscreen();
+		}
+		// Pause
+		if (keyCode == KeyEvent.VK_ESCAPE && !OS.isInStart && !OS.isGameOver) {
 			OS.isPaused = !OS.isPaused;
 		}
 

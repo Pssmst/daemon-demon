@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
 import java.awt.Point;
 import java.awt.RenderingHints;
@@ -25,6 +26,7 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 
 	public static Dimension windowDim;
 	public static Dimension gameDim;
+	private int windowedScale;
 	public static int scale;
 	public static boolean isFullscreen;
 
@@ -44,6 +46,7 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	
 	public Game(String name, int width, int height, int scale) {
 		// Init
+		this.windowedScale = (scale == 3) ? 2 : scale;
 		this.window = new JFrame(name);
 		Game.isFullscreen = (scale == 3); // Go fullscreen if scale is set to 3
 		Game.gameDim = new Dimension(width, height);
@@ -160,6 +163,41 @@ public abstract class Game extends JPanel implements Runnable, MouseListener, Mo
 	@Override public abstract void keyPressed(KeyEvent e);
 	@Override public abstract void keyReleased(KeyEvent e);
 	@Override public abstract void keyTyped(KeyEvent e);
+
+	public void toggleFullscreen() {
+		SwingUtilities.invokeLater(() -> {
+			GraphicsDevice graphicsDevice = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
+			Game.isFullscreen = !Game.isFullscreen;
+
+			// Exit exclusive fullscreen first if currently active
+			if (!Game.isFullscreen && graphicsDevice.getFullScreenWindow() == this.window) {
+				graphicsDevice.setFullScreenWindow(null);
+			}
+
+			// Dispose native window peer so setUndecorated() doesn't throw an exception
+			this.window.dispose();
+			this.window.setUndecorated(Game.isFullscreen);
+
+			if (Game.isFullscreen) {
+				Game.windowDim = Toolkit.getDefaultToolkit().getScreenSize();
+				Game.scale = Math.max(1, Math.min(windowDim.width / Game.gameDim.width, windowDim.height / Game.gameDim.height));
+				this.setPreferredSize(Game.windowDim);
+				this.window.setMinimumSize(null);
+				graphicsDevice.setFullScreenWindow(this.window);
+			} else {
+				Game.scale = this.windowedScale;
+				Game.windowDim = new Dimension(Game.gameDim.width * Game.scale, Game.gameDim.height * Game.scale);
+				this.setPreferredSize(Game.windowDim);
+				this.window.setMinimumSize(Game.windowDim);
+				this.window.pack();
+				this.window.setLocationRelativeTo(null);
+				this.window.setVisible(true);
+			}
+
+			// Re-grab keyboard focus so KeyListener keeps working
+			this.requestFocusInWindow();
+		});
+	}
 
 	@Override
 	public void run() {
